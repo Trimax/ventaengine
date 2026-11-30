@@ -7,5 +7,6 @@ import lombok.NonNull;
 public record SceneLightDTO(@NonNull String name,
                             @NonNull String light,
                             @NonNull Vector3f position,
-                            Vector3f direction) {
+                            Vector3f direction,
+                            String parent) {
 }

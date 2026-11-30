@@ -11,6 +11,7 @@ import io.github.trimax.venta.engine.controllers.WindowController;
 import io.github.trimax.venta.engine.core.Engine;
 import io.github.trimax.venta.engine.core.FPSCounter;
 import io.github.trimax.venta.engine.helpers.TerrainChunkHelper;
+import io.github.trimax.venta.engine.model.instance.implementation.SoundSourceInstanceImplementation;
 import io.github.trimax.venta.engine.model.instance.implementation.TerrainSurfaceInstanceImplementation;
 import io.github.trimax.venta.engine.helpers.GeometryHelper;
 import io.github.trimax.venta.engine.interfaces.VentaEngineFrameListener;
@@ -100,6 +101,9 @@ public final class EngineRenderer {
         // The camera sees the scene as it says (the planes and the field of view), in every pass of the frame
         window.getView().set(sceneManager.getCurrent() == null ? null : sceneManager.getCurrent().getView());
         terrainChunkHelper.startFrame();
+
+        // A sound that is in a group is where the group puts it: the sound system is told when the group moved
+        sceneManager.getCurrent().getSoundSources().forEach(SoundSourceInstanceImplementation::refreshPosition);
 
         final var camera = cameraManager.getInstance(cameraManager.getCurrent().getID());
 

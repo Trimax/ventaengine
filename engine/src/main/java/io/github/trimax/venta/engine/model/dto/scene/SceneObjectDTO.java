@@ -8,5 +8,6 @@ public record SceneObjectDTO(@NonNull String name,
                              @NonNull String object,
                              @NonNull Vector3f position,
                              @NonNull Vector3f angles,
-                             @NonNull Vector3f scale) {
+                             @NonNull Vector3f scale,
+                             String parent) {
 }

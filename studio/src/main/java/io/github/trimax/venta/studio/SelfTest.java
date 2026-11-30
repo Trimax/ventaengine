@@ -120,6 +120,9 @@ final class SelfTest extends AnimationTimer {
         if (System.getProperty("studio.recreate") != null)
             recreate();
 
+        if (System.getProperty("studio.world") != null && frame == 50)
+            world();
+
         if (System.getProperty("studio.disk") != null)
             disk();
 
@@ -524,6 +527,17 @@ final class SelfTest extends AnimationTimer {
 
         if (frame == 60)
             System.out.printf("SELFTEST disk: the scene was read again: sound is `%s`, dirty=%s%n", io.github.trimax.venta.studio.utils.EntryUtil.getName(edits.getDocument().getEntry(OutlineKind.Sound, 0)), edits.isDirty());
+    }
+
+    /** Prints the groups of the scene and where the things are in the world: the groups put what is in them somewhere else than its own place */
+    private void world() {
+        final var scene = VentaApplication.getComponent(io.github.trimax.venta.engine.context.VentaContext.class).getSceneManager().getCurrent();
+
+        scene.getGroups().forEach(group -> System.out.printf("SELFTEST world: group %s in %s at %s, children %s%n", group.getName(),
+                group.getGroup() == null ? "the scene" : group.getGroup().getName(), group.getWorldPosition(), group.getChildren().stream().map(child -> child.getName()).toList()));
+        scene.getObjects().forEach(object -> System.out.printf("SELFTEST world: object %s: local %s, world %s%n", object.getName(), object.getPosition(), object.getWorldPosition()));
+        scene.getLights().forEach(light -> System.out.printf("SELFTEST world: light %s: local %s, world %s%n", light.getName(), light.getPosition(), light.getWorldPosition()));
+        scene.getSoundSources().forEach(sound -> System.out.printf("SELFTEST world: sound %s: local %s, world %s%n", sound.getName(), sound.getPosition(), sound.getWorldPosition()));
     }
 
     private org.joml.Vector3f position(final SceneEditService edits, final io.github.trimax.venta.studio.model.outline.OutlineItem item) {

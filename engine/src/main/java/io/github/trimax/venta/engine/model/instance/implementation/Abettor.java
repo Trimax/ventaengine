@@ -43,6 +43,10 @@ public final class Abettor {
                 new Vector3f(1.f, 1.f, 1.f));
     }
 
+    public GroupInstanceImplementation createGroup(@NonNull final String name) {
+        return new GroupInstanceImplementation(name);
+    }
+
     public LightInstanceImplementation createLight(@NonNull final String name,
                                                    @NonNull final LightPrefabImplementation prefab,
                                                    @NonNull final GizmoInstanceImplementation gizmo) {

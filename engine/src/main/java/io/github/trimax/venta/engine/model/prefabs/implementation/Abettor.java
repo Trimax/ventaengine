@@ -90,6 +90,7 @@ public final class Abettor {
                                                  @NonNull final List<SceneSoundSource> soundSources,
                                                  @NonNull final List<SceneTerrainSurface> terrainSurfaces,
                                                  @NonNull final List<SceneWaterSurface> waterSurfaces,
+                                                 @NonNull final List<SceneGroup> groups,
                                                  final CubemapEntityImplementation skybox,
                                                  final DirectionalLight directionalLight,
                                                  final Vector3f ambientLight,
@@ -102,7 +103,7 @@ public final class Abettor {
                                                  final View view,
                                                  final Float exposure,
                                                  final ToneMapping toneMapping) {
-        return new ScenePrefabImplementation(lights, objects, emitters, billboards, soundSources, terrainSurfaces, waterSurfaces, skybox,
+        return new ScenePrefabImplementation(lights, objects, emitters, billboards, soundSources, terrainSurfaces, waterSurfaces, groups, skybox,
                 directionalLight, ambientLight, fog, wind, bloom, lightShafts, ambientOcclusion, antialiasing, view, exposure, toneMapping);
     }
 

@@ -3,6 +3,7 @@ package io.github.trimax.venta.engine.model.instance.implementation;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import io.github.trimax.venta.engine.model.common.math.Transform;
@@ -133,5 +134,15 @@ public final class WaterSurfaceInstanceImplementation extends AbstractInstanceIm
     public void setGridMesh(@NonNull final GridMeshEntity gridMesh) {
         if (gridMesh instanceof GridMeshEntityImplementation entity)
             this.gridMesh = entity;
+    }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        return transform.getMatrix().getTranslation(new Vector3f());
+    }
+
+    @Override
+    protected void relink() {
+        transform.setParent(groupTransform());
     }
 }

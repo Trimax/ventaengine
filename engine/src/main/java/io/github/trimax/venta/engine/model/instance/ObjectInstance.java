@@ -6,7 +6,7 @@ import io.github.trimax.venta.engine.model.entity.ProgramEntity;
 import lombok.NonNull;
 import org.joml.Vector3fc;
 
-public interface ObjectInstance extends AbstractInstance {
+public interface ObjectInstance extends GroupMember {
     Vector3fc getPosition();
 
     Vector3fc getRotation();

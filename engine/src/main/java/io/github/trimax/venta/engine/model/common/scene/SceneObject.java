@@ -28,7 +28,10 @@ public final class SceneObject {
     @NonNull
     Vector3f scale;
 
+    /** The name of the group the thing is in, null for none */
+    String parent;
+
     public SceneObject(@NonNull final SceneObjectDTO dto, @NonNull final ObjectPrefab prefab) {
-        this(dto.name(), prefab, dto.position(), dto.angles(), dto.scale());
+        this(dto.name(), prefab, dto.position(), dto.angles(), dto.scale(), dto.parent());
     }
 }

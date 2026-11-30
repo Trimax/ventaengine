@@ -31,7 +31,7 @@ public final class LightShapeUtil {
 
     /** The lines of the light, none for a light that has no shape to show (a point light without a range) */
     public List<GizmoLine> lines(@NonNull final LightInstance light) {
-        return lines(light.getPosition(), light.getRange(), light.getDirection(), light.getCone());
+        return lines(light.getWorldPosition(), light.getRange(), light.getWorldDirection(), light.getCone());
     }
 
     /**
@@ -83,7 +83,7 @@ public final class LightShapeUtil {
      * The handles of the light, none for a light that has no shape (see {@link #lines(LightInstance)}).
      */
     public List<Handle> handles(@NonNull final LightInstance light) {
-        return handles(light.getPosition(), light.getRange(), light.getDirection(), light.getCone());
+        return handles(light.getWorldPosition(), light.getRange(), light.getWorldDirection(), light.getCone());
     }
 
     /**

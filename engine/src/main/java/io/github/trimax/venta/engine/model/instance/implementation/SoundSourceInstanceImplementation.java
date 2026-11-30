@@ -14,6 +14,9 @@ import static org.lwjgl.openal.AL10.*;
 @Getter
 public final class SoundSourceInstanceImplementation extends AbstractInstanceImplementation implements SoundSourceInstance {
     private final Vector3f position = new Vector3f(0.f);
+
+    /** Where the sound system was told the source is, in the world */
+    private final Vector3f told = new Vector3f(Float.NaN);
     private final SoundEntityImplementation soundEntity;
     private final int sourceID;
     private float volume;
@@ -51,7 +54,7 @@ public final class SoundSourceInstanceImplementation extends AbstractInstanceImp
         alSourcei(sourceID, AL_BUFFER, soundEntity.getBufferID());
         alSourcef(sourceID, AL_GAIN, volume);
         alSourcef(sourceID, AL_PITCH, pitch);
-        alSource3f(sourceID, AL_POSITION, position.x, position.y, position.z);
+        pushPosition();
         alSourcei(sourceID, AL_LOOPING, looping ? AL_TRUE : AL_FALSE);
         alSourcef(sourceID, AL_REFERENCE_DISTANCE, referenceDistance);
         alSourcef(sourceID, AL_MAX_DISTANCE, maximalDistance);
@@ -73,7 +76,7 @@ public final class SoundSourceInstanceImplementation extends AbstractInstanceImp
     @Override
     public void setPosition(@NonNull final Vector3fc position) {
         this.position.set(position);
-        alSource3f(sourceID, AL_POSITION, position.x(), position.y(), position.z());
+        pushPosition();
     }
 
     @Override
@@ -113,5 +116,30 @@ public final class SoundSourceInstanceImplementation extends AbstractInstanceImp
     @Override
     public boolean isPlaying() {
         return alGetSourcei(sourceID, AL_SOURCE_STATE) == AL_PLAYING;
+    }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        final var matrix = groupMatrix();
+        return matrix == null ? new Vector3f(position) : matrix.transformPosition(new Vector3f(position));
+    }
+
+    /**
+     * Tells the sound system where the source is now, when it is not where it was told: the group the source is in may have moved.
+     * Called once a frame.
+     */
+    public void refreshPosition() {
+        final var world = getWorldPosition();
+        if (!world.equals(told))
+            pushPosition(world);
+    }
+
+    private void pushPosition() {
+        pushPosition(getWorldPosition());
+    }
+
+    private void pushPosition(final Vector3f world) {
+        told.set(world);
+        alSource3f(sourceID, AL_POSITION, world.x, world.y, world.z);
     }
 }

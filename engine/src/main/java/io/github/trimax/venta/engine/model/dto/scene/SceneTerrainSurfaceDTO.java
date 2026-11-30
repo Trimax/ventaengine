@@ -11,5 +11,6 @@ public record SceneTerrainSurfaceDTO(@NonNull String name,
                                      @NonNull String terrainSurface,
                                      @NonNull Vector3f position,
                                      Vector3f angles,
-                                     Vector3f scale) {
+                                     Vector3f scale,
+                                     String parent) {
 }

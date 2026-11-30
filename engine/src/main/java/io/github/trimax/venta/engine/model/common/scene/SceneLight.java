@@ -24,7 +24,10 @@ public final class SceneLight {
 
     Vector3f direction;
 
+    /** The name of the group the thing is in, null for none */
+    String parent;
+
     public SceneLight(@NonNull final SceneLightDTO dto, @NonNull final LightPrefab prefab) {
-        this(dto.name(), prefab, dto.position(), dto.direction());
+        this(dto.name(), prefab, dto.position(), dto.direction(), dto.parent());
     }
 }

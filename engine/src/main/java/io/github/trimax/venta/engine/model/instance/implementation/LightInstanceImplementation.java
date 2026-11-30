@@ -91,4 +91,16 @@ public final class LightInstanceImplementation extends AbstractInstanceImplement
     public void setIntensity(final float intensity) {
         this.intensity = intensity;
     }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        final var matrix = groupMatrix();
+        return matrix == null ? new Vector3f(position) : matrix.transformPosition(new Vector3f(position));
+    }
+
+    @Override
+    public Vector3f getWorldDirection() {
+        final var matrix = groupMatrix();
+        return matrix == null ? new Vector3f(direction) : matrix.transformDirection(new Vector3f(direction)).normalize();
+    }
 }

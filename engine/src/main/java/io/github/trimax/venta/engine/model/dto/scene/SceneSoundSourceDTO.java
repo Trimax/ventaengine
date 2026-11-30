@@ -6,5 +6,6 @@ import lombok.NonNull;
 
 public record SceneSoundSourceDTO(@NonNull String name,
                                   @NonNull String soundSource,
-                                  @NonNull Vector3f position) {
+                                  @NonNull Vector3f position,
+                                  String parent) {
 }

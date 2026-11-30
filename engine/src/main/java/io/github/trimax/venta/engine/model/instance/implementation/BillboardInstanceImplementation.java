@@ -74,4 +74,14 @@ public final class BillboardInstanceImplementation extends AbstractInstanceImple
     public void setPosition(@NonNull final Vector3fc position) {
         transform.setPosition(position);
     }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        return transform.getMatrix().getTranslation(new Vector3f());
+    }
+
+    @Override
+    protected void relink() {
+        transform.setParent(groupTransform());
+    }
 }

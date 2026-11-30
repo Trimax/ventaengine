@@ -3,7 +3,7 @@ package io.github.trimax.venta.engine.model.instance;
 import lombok.NonNull;
 import org.joml.Vector3fc;
 
-public interface SoundSourceInstance extends AbstractInstance {
+public interface SoundSourceInstance extends GroupMember {
     float getVolume();
 
     float getPitch();

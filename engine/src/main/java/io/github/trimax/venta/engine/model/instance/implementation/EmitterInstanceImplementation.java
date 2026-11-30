@@ -118,4 +118,20 @@ public final class EmitterInstanceImplementation extends AbstractInstanceImpleme
         if (texture instanceof TextureEntityImplementation entity)
             this.texture = entity;
     }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        return transform.getMatrix().getTranslation(new Vector3f());
+    }
+
+    /** A direction in the group the emitter is in (the velocity of a particle) as it is in the world; the same when the emitter is in no group */
+    public Vector3f toWorldDirection(final Vector3f direction) {
+        final var matrix = groupMatrix();
+        return matrix == null ? direction : matrix.transformDirection(direction);
+    }
+
+    @Override
+    protected void relink() {
+        transform.setParent(groupTransform());
+    }
 }
