@@ -120,4 +120,52 @@ final class OutlineUtilTest {
         assertEquals(List.of("Tree", "Rock", "Tree"), OutlineUtil.items(outline, OutlineKind.Object).stream().map(item -> item.name()).toList());
         assertTrue(OutlineUtil.items(outline, OutlineKind.Light).isEmpty());
     }
+
+    private static final String GROUPED = """
+            {
+              "groups": [
+                {"name": "Camp", "position": {"x": 1, "y": 0, "z": 0}},
+                {"name": "Tents", "parent": "Camp"},
+                {"name": "Lonely"}
+              ],
+              "objects": [
+                {"name": "Chest", "object": "chest.json", "position": {"x": 1, "y": 2, "z": 3}, "angles": {"x": 0, "y": 0, "z": 0}, "scale": {"x": 1, "y": 1, "z": 1}, "parent": "Tents"},
+                {"name": "Palm", "object": "palm.json", "position": {"x": -4, "y": 0, "z": 8}, "angles": {"x": 0, "y": 0, "z": 0}, "scale": {"x": 1, "y": 1, "z": 1}}
+              ],
+              "lights": [{"name": "Lamp", "light": "lamp.json", "position": {"x": 0, "y": 5, "z": 0}, "parent": "Camp"}]
+            }
+            """;
+
+    @Test
+    void testGroupsAreInTheirOwnCategoryAndHoldWhatIsInThem() {
+        final var outline = OutlineUtil.build("s.json", ParsingUtil.asObject(GROUPED, SceneDTO.class));
+
+        assertEquals(List.of("Groups", "Objects"), outline.children().stream().map(child -> child.item().name()).toList(),
+                "The lights are all in a group, so the category of the lights is not there");
+
+        final var groups = node(outline, "Groups");
+        assertEquals(List.of("Camp", "Lonely"), groups.children().stream().map(child -> child.item().name()).toList(), "Only the groups that are in the scene itself");
+
+        final var camp = node(groups, "Camp");
+        assertEquals(List.of("Tents", "Lamp"), camp.children().stream().map(child -> child.item().name()).toList(), "The groups first, then the things");
+        assertEquals(List.of("Chest"), node(camp, "Tents").children().stream().map(child -> child.item().name()).toList());
+    }
+
+    @Test
+    void testCategoryHoldsOnlyWhatIsInNoGroup() {
+        final var objects = node(OutlineUtil.build("s.json", ParsingUtil.asObject(GROUPED, SceneDTO.class)), "Objects");
+
+        assertEquals(List.of("Palm"), objects.children().stream().map(child -> child.item().name()).toList());
+    }
+
+    @Test
+    void testItemsOfAKindAreFoundWhereverTheyAreInTheTree() {
+        final var outline = OutlineUtil.build("s.json", ParsingUtil.asObject(GROUPED, SceneDTO.class));
+
+        assertEquals(2, OutlineUtil.items(outline, OutlineKind.Object).size());
+        assertEquals(3, OutlineUtil.items(outline, OutlineKind.Group).size());
+        assertEquals("Chest", OutlineUtil.at(outline, OutlineKind.Object, 0).name(), "By the place in the file, not by the place in the tree");
+        assertEquals("Tents", OutlineUtil.at(outline, OutlineKind.Group, 1).name());
+        assertTrue(OutlineUtil.at(outline, OutlineKind.Group, 1).isThing());
+    }
 }

@@ -23,6 +23,7 @@ import lombok.NonNull;
 public final class SceneDocument {
     /** The arrays of the file that hold the things of the scene, by their kinds */
     private static final Map<OutlineKind, String> ARRAYS = Map.of(
+            OutlineKind.Group, "groups",
             OutlineKind.Object, "objects",
             OutlineKind.Light, "lights",
             OutlineKind.Emitter, "emitters",
@@ -91,6 +92,21 @@ public final class SceneDocument {
     public int count(@NonNull final OutlineKind kind) {
         final var array = array(kind, false);
         return array == null ? 0 : array.size();
+    }
+
+    /** The place of the group with the name among the groups of the file, -1 when there is none */
+    public int indexOfGroup(final String name) {
+        final var groups = array(OutlineKind.Group, false);
+        if (name == null || groups == null)
+            return -1;
+
+        for (int index = 0; index < groups.size(); index++) {
+            final var group = groups.get(index).getAsJsonObject();
+            if (group.has("name") && name.equals(group.get("name").getAsString()))
+                return index;
+        }
+
+        return -1;
     }
 
     /** A copy of the thing that has the place in the file: the copy can be changed without changing the document */

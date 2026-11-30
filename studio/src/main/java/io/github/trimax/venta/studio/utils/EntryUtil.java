@@ -23,8 +23,22 @@ public final class EntryUtil {
     public static final String SCALE = "scale";
     public static final String DIRECTION = "direction";
     public static final String SIZE = "size";
+    public static final String PARENT = "parent";
 
     private static final float PRECISION = 10000.f;
+
+    /** The name of the group the thing is in, null when it is in the scene itself */
+    public String getParent(@NonNull final JsonObject entry) {
+        return entry.has(PARENT) && !entry.get(PARENT).isJsonNull() ? entry.get(PARENT).getAsString() : null;
+    }
+
+    /** Puts the thing in the group with the name; null takes the field out, the thing is in the scene itself */
+    public void setParent(@NonNull final JsonObject entry, final String parent) {
+        if (parent == null)
+            entry.remove(PARENT);
+        else
+            entry.addProperty(PARENT, parent);
+    }
 
     public String getName(@NonNull final JsonObject entry) {
         return entry.has(NAME) ? entry.get(NAME).getAsString() : "";

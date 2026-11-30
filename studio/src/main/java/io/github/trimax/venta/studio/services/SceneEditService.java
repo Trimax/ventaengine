@@ -6,6 +6,10 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Objects;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -14,6 +18,11 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import io.github.trimax.venta.engine.model.instance.LightInstance;
+import io.github.trimax.venta.studio.model.command.CompositeCommand;
+import io.github.trimax.venta.studio.utils.GroupTreeUtil;
+import io.github.trimax.venta.studio.utils.WorldUtil;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -67,6 +76,9 @@ public final class SceneEditService implements ReplaceEntryCommand.Writer, Repla
 
     /** A copy is put this far from the thing it is made of (meters), so it is seen */
     private static final float DUPLICATE_OFFSET = 1.f;
+
+    /** What a new group is called */
+    private static final String GROUP_NAME = "Group";
 
     private final History history = new History();
 
@@ -348,10 +360,230 @@ public final class SceneEditService implements ReplaceEntryCommand.Writer, Repla
         return perform(StructureCommand.insertion(this, kind, document.count(kind), PlacementUtil.entryFor(kind, resource, name, position), "Create " + name));
     }
 
+    /** Makes an empty group in the scene itself, at a place of the world */
+    public boolean createGroup(@NonNull final Vector3fc position) {
+        if (document == null)
+            return false;
+
+        final var name = NamingUtil.unique(namesOf(OutlineKind.Group), GROUP_NAME);
+        return perform(StructureCommand.insertion(this, OutlineKind.Group, document.count(OutlineKind.Group), groupEntry(name, position, null), "Create " + name));
+    }
+
+    /**
+     * Puts a thing (or a group) in a new group: the group is where the thing is in the group the thing is in (or the scene itself), so
+     * nothing moves.
+     */
+    public boolean groupSelection(@NonNull final OutlineKind kind, final int index) {
+        if (document == null || index < 0 || index >= document.count(kind) || !GroupTreeUtil.KINDS.contains(kind))
+            return false;
+
+        final var entry = document.getEntry(kind, index);
+        final var name = NamingUtil.unique(namesOf(OutlineKind.Group), GROUP_NAME);
+        final var place = EntryUtil.getVector(entry, EntryUtil.POSITION, new Vector3f());
+
+        final var inside = entry.deepCopy();
+        EntryUtil.setParent(inside, name);
+        EntryUtil.setVector(inside, EntryUtil.POSITION, new Vector3f());
+
+        return perform(new CompositeCommand("Group " + EntryUtil.getName(entry), List.of(
+                StructureCommand.insertion(this, OutlineKind.Group, document.count(OutlineKind.Group), groupEntry(name, place, EntryUtil.getParent(entry)), "Create " + name),
+                new ReplaceEntryCommand(this, kind, index, entry, inside, "Group " + EntryUtil.getName(entry), EntryUtil.PARENT))));
+    }
+
+    /**
+     * Puts a thing (or a group) in a group, or in the scene itself. The thing stays where it is in the world: its place, angles and size
+     * in the group are made from where it is.
+     *
+     * @param group the place of the group among the groups of the file, -1 for the scene itself
+     * @return whether the thing was moved; it is not when it is in that group already, or the group is the thing or is in it
+     */
+    public boolean setParent(@NonNull final OutlineKind kind, final int index, final int group) {
+        if (document == null || index < 0 || index >= document.count(kind) || group >= document.count(OutlineKind.Group)
+                || !GroupTreeUtil.KINDS.contains(kind) || !GroupTreeUtil.canPut(document, kind, index, group))
+            return false;
+
+        final var entry = document.getEntry(kind, index);
+        final var name = group < 0 ? null : EntryUtil.getName(document.getEntry(OutlineKind.Group, group));
+        if (Objects.equals(EntryUtil.getParent(entry), name))
+            return false;
+
+        final var after = withParent(kind, index, entry, name, group < 0 ? null : applier.worldMatrixOf(OutlineKind.Group, group));
+        final var place = after.getKey();
+        if (!place)
+            EventUtil.post(new StatusEvent("%s is turned in a group that is scaled unequally: it is where it was, but a little sheared", EntryUtil.getName(entry)));
+
+        return perform(new ReplaceEntryCommand(this, kind, index, entry, after.getValue(), "Move " + EntryUtil.getName(entry) + (name == null ? " out of its group" : " to " + name), EntryUtil.PARENT));
+    }
+
+    /**
+     * Renames a group, and the things that are in it follow: the things name the group they are in, so their files change too, in one step.
+     *
+     * @return whether the group has the name: it doesn't when another group has it, then it gets the next number
+     */
+    public boolean renameGroup(final int index, @NonNull final String wanted) {
+        if (document == null || index < 0 || index >= document.count(OutlineKind.Group) || wanted.isBlank())
+            return false;
+
+        final var entry = document.getEntry(OutlineKind.Group, index);
+        final var old = EntryUtil.getName(entry);
+        final var others = new ArrayList<>(namesOf(OutlineKind.Group));
+        others.remove(old);
+
+        final var name = NamingUtil.unique(others, wanted.trim());
+        if (name.equals(old))
+            return true;
+
+        final var commands = new ArrayList<Command>();
+        final var renamed = entry.deepCopy();
+        EntryUtil.setName(renamed, name);
+        commands.add(new ReplaceEntryCommand(this, OutlineKind.Group, index, entry, renamed, "Rename " + old, EntryUtil.NAME));
+
+        for (final var child : GroupTreeUtil.childrenOf(document, old)) {
+            final var before = document.getEntry(child.kind(), child.index());
+            final var after = before.deepCopy();
+            EntryUtil.setParent(after, name);
+            commands.add(new ReplaceEntryCommand(this, child.kind(), child.index(), before, after, "Rename " + old, EntryUtil.PARENT));
+        }
+
+        return perform(new CompositeCommand("Rename " + old, commands)) && name.equals(wanted.trim());
+    }
+
+    /**
+     * Takes a group away and leaves what is in it where it is: the things go to the group the group is in (or the scene itself), with
+     * the numbers that keep them where they are in the world.
+     */
+    public boolean ungroup(final int index) {
+        if (document == null || index < 0 || index >= document.count(OutlineKind.Group))
+            return false;
+
+        final var entry = document.getEntry(OutlineKind.Group, index);
+        final var name = EntryUtil.getName(entry);
+        final var parent = EntryUtil.getParent(entry);
+        final var parentIndex = document.indexOfGroup(parent);
+        final var parentWorld = parentIndex < 0 ? null : applier.worldMatrixOf(OutlineKind.Group, parentIndex);
+
+        final var commands = new ArrayList<Command>();
+        var exact = true;
+        for (final var child : GroupTreeUtil.childrenOf(document, name)) {
+            final var before = document.getEntry(child.kind(), child.index());
+            final var after = withParent(child.kind(), child.index(), before, parentIndex < 0 ? null : parent, parentWorld);
+
+            exact &= after.getKey();
+            commands.add(new ReplaceEntryCommand(this, child.kind(), child.index(), before, after.getValue(), "Ungroup " + name, EntryUtil.PARENT));
+        }
+
+        commands.add(StructureCommand.removal(this, OutlineKind.Group, index, entry, "Ungroup " + name));
+        if (!exact)
+            EventUtil.post(new StatusEvent("Some of what was in %s is a little sheared: the group was scaled unequally", name));
+
+        return perform(new CompositeCommand("Ungroup " + name, commands));
+    }
+
+    /** Takes a group out of the scene together with everything that is in it, at any depth, in one step */
+    private boolean deleteGroup(final int index) {
+        final var entry = document.getEntry(OutlineKind.Group, index);
+        final var members = new ArrayList<GroupTreeUtil.Member>(GroupTreeUtil.subtree(document, index));
+        members.add(new GroupTreeUtil.Member(OutlineKind.Group, index));
+
+        // The last of a kind goes first: taking a thing out moves the ones after it; undone in the other order, they come back to their places
+        members.sort(Comparator.comparing((GroupTreeUtil.Member member) -> member.kind()).thenComparing(member -> -member.index()));
+
+        final var commands = new ArrayList<Command>();
+        for (final var member : members)
+            commands.add(StructureCommand.removal(this, member.kind(), member.index(), document.getEntry(member.kind(), member.index()), "Delete " + EntryUtil.getName(entry)));
+
+        return perform(new CompositeCommand("Delete " + EntryUtil.getName(entry), commands));
+    }
+
+    /** Makes a copy of a group with everything that is in it: the copy and what is in it have names of their own, and the copy is a meter aside */
+    private boolean duplicateGroup(final int index) {
+        final var entry = document.getEntry(OutlineKind.Group, index);
+        final var members = new ArrayList<GroupTreeUtil.Member>();
+        members.add(new GroupTreeUtil.Member(OutlineKind.Group, index));
+        members.addAll(GroupTreeUtil.subtree(document, index));
+
+        final var taken = new EnumMap<OutlineKind, List<String>>(OutlineKind.class);
+        final var renamed = new HashMap<String, String>();
+        final var added = new EnumMap<OutlineKind, Integer>(OutlineKind.class);
+        final var commands = new ArrayList<Command>();
+
+        for (final var member : members) {
+            final var copy = document.getEntry(member.kind(), member.index());
+            final var names = taken.computeIfAbsent(member.kind(), kind -> new ArrayList<>(namesOf(kind)));
+            final var old = EntryUtil.getName(copy);
+            final var name = NamingUtil.unique(names, old);
+
+            names.add(name);
+            EntryUtil.setName(copy, name);
+            if (member.kind() == OutlineKind.Group)
+                renamed.put(old, name);
+
+            // What is in the copy of a group is in that copy; the copy itself is in the group of the group it was made of
+            final var parent = EntryUtil.getParent(copy);
+            if (parent != null && renamed.containsKey(parent))
+                EntryUtil.setParent(copy, renamed.get(parent));
+
+            if (member.index() == index && member.kind() == OutlineKind.Group)
+                EntryUtil.setVector(copy, EntryUtil.POSITION, EntryUtil.getVector(copy, EntryUtil.POSITION, new Vector3f()).add(DUPLICATE_OFFSET, 0.f, 0.f));
+
+            final var place = document.count(member.kind()) + added.merge(member.kind(), 1, Integer::sum) - 1;
+            commands.add(StructureCommand.insertion(this, member.kind(), place, copy, "Duplicate " + EntryUtil.getName(entry)));
+        }
+
+        return perform(new CompositeCommand("Duplicate " + EntryUtil.getName(entry), commands));
+    }
+
+    /**
+     * The entry of a thing as it is in a group: the group is named, and the numbers are made from where the thing is in the world.
+     *
+     * @param parentWorld the matrix of the group in the world, null for the scene itself
+     * @return whether the numbers keep the thing where it was, and the entry
+     */
+    private Map.Entry<Boolean, JsonObject> withParent(final OutlineKind kind, final int index, final JsonObject entry, final String parent, final Matrix4f parentWorld) {
+        final var after = entry.deepCopy();
+        EntryUtil.setParent(after, parent);
+
+        final var world = applier.worldMatrixOf(kind, index);
+        if (world == null)
+            return Map.entry(true, after);
+
+        final var local = WorldUtil.inGroup(world, parentWorld);
+        EntryUtil.setVector(after, EntryUtil.POSITION, local.position());
+
+        // What has angles and a size in its file keeps them; the others (lights, sounds, emitters, billboards) have a place only
+        if (EntryUtil.has(entry, EntryUtil.ANGLES) || kind == OutlineKind.Group || kind == OutlineKind.Object || kind == OutlineKind.Terrain || kind == OutlineKind.Water) {
+            EntryUtil.setVector(after, EntryUtil.ANGLES, local.angles());
+            EntryUtil.setVector(after, EntryUtil.SCALE, local.scale());
+        }
+
+        // The direction of a light turns with the groups: it points the same way in the world
+        if (kind == OutlineKind.Light && EntryUtil.has(entry, EntryUtil.DIRECTION) && applier.instanceOf(kind, index) instanceof LightInstance light)
+            EntryUtil.setVector(after, EntryUtil.DIRECTION, WorldUtil.directionInGroup(light.getWorldDirection(), parentWorld));
+
+        // A thing with a place only keeps the place; it can't keep what a group does to its size or angles
+        final var exact = local.exact() || !(kind == OutlineKind.Object || kind == OutlineKind.Terrain || kind == OutlineKind.Water || kind == OutlineKind.Group);
+        return Map.entry(exact, after);
+    }
+
+    /** What a new group is: a name, a place, no angles, the size of the world, and the group it is in */
+    private JsonObject groupEntry(final String name, final Vector3fc position, final String parent) {
+        final var entry = new JsonObject();
+        EntryUtil.setName(entry, name);
+        EntryUtil.setVector(entry, EntryUtil.POSITION, position);
+        EntryUtil.setVector(entry, EntryUtil.ANGLES, new Vector3f());
+        EntryUtil.setVector(entry, EntryUtil.SCALE, new Vector3f(1.f));
+        EntryUtil.setParent(entry, parent);
+
+        return entry;
+    }
+
     /** Makes a copy of a thing: it is the next one of its kind, one meter aside, and has a name of its own */
     public boolean duplicate(@NonNull final OutlineKind kind, final int index) {
         if (document == null || index < 0 || index >= document.count(kind))
             return false;
+
+        if (kind == OutlineKind.Group)
+            return duplicateGroup(index);
 
         final var entry = document.getEntry(kind, index);
         final var name = NamingUtil.unique(namesOf(kind), EntryUtil.getName(entry));
@@ -366,6 +598,9 @@ public final class SceneEditService implements ReplaceEntryCommand.Writer, Repla
         if (document == null || index < 0 || index >= document.count(kind))
             return false;
 
+        if (kind == OutlineKind.Group)
+            return deleteGroup(index);
+
         final var entry = document.getEntry(kind, index);
         return perform(StructureCommand.removal(this, kind, index, entry, "Delete " + EntryUtil.getName(entry)));
     }
@@ -375,12 +610,16 @@ public final class SceneEditService implements ReplaceEntryCommand.Writer, Repla
         document.insertEntry(kind, index, entry);
 
         try {
-            applier.create(kind, index, entry);
+            applier.create(kind, index, entry, document);
         } catch (final RuntimeException exception) {
             // The thing can't be made (its file is not loaded): the file of the scene is as it was
             document.removeEntry(kind, index);
             throw exception;
         }
+
+        // The things that name a group that is made now are put in it (a thing may be put in the scene before the group it names)
+        if (kind == OutlineKind.Group)
+            applier.relinkAll(document);
 
         // The hierarchy that the panels got is the one whose items are chosen: the items are told apart by identity
         EventUtil.post(new OutlineSelectionRequestEvent(OutlineUtil.at(announce(), kind, index)));
@@ -390,6 +629,9 @@ public final class SceneEditService implements ReplaceEntryCommand.Writer, Repla
     public void remove(final OutlineKind kind, final int index) {
         applier.remove(kind, index);
         document.removeEntry(kind, index);
+
+        if (kind == OutlineKind.Group)
+            applier.relinkAll(document);
 
         // Nothing is chosen: what was chosen may be the thing that is gone, or the one that has its place now
         EventUtil.post(new OutlineSelectionRequestEvent(null));
@@ -466,7 +708,7 @@ public final class SceneEditService implements ReplaceEntryCommand.Writer, Repla
     @Override
     public void write(final OutlineKind kind, final int index, final JsonObject entry) {
         document.setEntry(kind, index, entry);
-        applier.apply(kind, index, entry);
+        applier.apply(kind, index, entry, document);
 
         announce();
     }

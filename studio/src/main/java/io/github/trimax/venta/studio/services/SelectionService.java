@@ -21,6 +21,7 @@ import io.github.trimax.venta.engine.model.instance.SoundSourceInstance;
 import io.github.trimax.venta.engine.model.instance.implementation.ObjectInstanceImplementation;
 import io.github.trimax.venta.engine.model.instance.implementation.TerrainSurfaceInstanceImplementation;
 import io.github.trimax.venta.engine.model.instance.implementation.WaterSurfaceInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.GroupInstance;
 import io.github.trimax.venta.engine.model.instance.TerrainSurfaceInstance;
 import io.github.trimax.venta.engine.model.instance.WaterSurfaceInstance;
 import io.github.trimax.venta.engine.model.common.geo.BoundingBox;
@@ -151,6 +152,7 @@ public final class SelectionService {
             case EmitterInstance _ -> OutlineKind.Emitter;
             case BillboardInstance _ -> OutlineKind.Billboard;
             case SoundSourceInstance _ -> OutlineKind.Sound;
+            case GroupInstance _ -> OutlineKind.Group;
             case TerrainSurfaceInstance _ -> OutlineKind.Terrain;
             case WaterSurfaceInstance _ -> OutlineKind.Water;
             default -> null;

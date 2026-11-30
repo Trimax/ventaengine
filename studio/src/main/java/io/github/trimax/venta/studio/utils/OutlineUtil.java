@@ -24,14 +24,27 @@ public final class OutlineUtil {
     public OutlineNode build(@NonNull final String sceneName, @NonNull final SceneDTO scene) {
         final var children = new ArrayList<OutlineNode>();
 
+        final var groups = things(scene.groups(), OutlineKind.Group, dto -> dto.name(), dto -> "", dto -> dto.parent());
+        final var objects = things(scene.objects(), OutlineKind.Object, dto -> dto.name(), dto -> dto.object(), dto -> dto.parent());
+        final var lights = things(scene.lights(), OutlineKind.Light, dto -> dto.name(), dto -> dto.light(), dto -> dto.parent());
+        final var terrains = things(scene.terrainSurfaces(), OutlineKind.Terrain, dto -> dto.name(), dto -> dto.terrainSurface(), dto -> dto.parent());
+        final var waters = things(scene.waterSurfaces(), OutlineKind.Water, dto -> dto.name(), dto -> dto.waterSurface(), dto -> dto.parent());
+        final var emitters = things(scene.emitters(), OutlineKind.Emitter, dto -> dto.name(), dto -> dto.emitter(), dto -> dto.parent());
+        final var billboards = things(scene.billboards(), OutlineKind.Billboard, dto -> dto.name(), dto -> dto.billboard(), dto -> dto.parent());
+        final var sounds = things(scene.soundSources(), OutlineKind.Sound, dto -> dto.name(), dto -> dto.soundSource(), dto -> dto.parent());
+
+        // What is in a group is under it, at any depth; what is in no group is in the category of its kind
+        final var kinds = List.of(groups, objects, lights, terrains, waters, emitters, billboards, sounds);
+
         add(children, category("Environment", settings(scene)));
-        add(children, category("Objects", things(scene.objects(), OutlineKind.Object, dto -> dto.name(), dto -> dto.object())));
-        add(children, category("Lights", things(scene.lights(), OutlineKind.Light, dto -> dto.name(), dto -> dto.light())));
-        add(children, category("Terrain", things(scene.terrainSurfaces(), OutlineKind.Terrain, dto -> dto.name(), dto -> dto.terrainSurface())));
-        add(children, category("Water", things(scene.waterSurfaces(), OutlineKind.Water, dto -> dto.name(), dto -> dto.waterSurface())));
-        add(children, category("Emitters", things(scene.emitters(), OutlineKind.Emitter, dto -> dto.name(), dto -> dto.emitter())));
-        add(children, category("Billboards", things(scene.billboards(), OutlineKind.Billboard, dto -> dto.name(), dto -> dto.billboard())));
-        add(children, category("Sounds", things(scene.soundSources(), OutlineKind.Sound, dto -> dto.name(), dto -> dto.soundSource())));
+        add(children, category("Groups", nodes(groups, null, kinds)));
+        add(children, category("Objects", nodes(objects, null, kinds)));
+        add(children, category("Lights", nodes(lights, null, kinds)));
+        add(children, category("Terrain", nodes(terrains, null, kinds)));
+        add(children, category("Water", nodes(waters, null, kinds)));
+        add(children, category("Emitters", nodes(emitters, null, kinds)));
+        add(children, category("Billboards", nodes(billboards, null, kinds)));
+        add(children, category("Sounds", nodes(sounds, null, kinds)));
 
         return new OutlineNode(new OutlineItem(OutlineKind.Scene, sceneName, "", scene), children);
     }
@@ -100,13 +113,35 @@ public final class OutlineUtil {
             settings.add(new OutlineNode(new OutlineItem(OutlineKind.Setting, name, "", source)));
     }
 
-    private <T> List<OutlineNode> things(final List<T> dtos, final OutlineKind kind, final Function<T, String> name, final Function<T, String> detail) {
+    /** An item of the hierarchy of a thing, with the name of the group it is in */
+    private record Entry(OutlineItem item, String parent) {
+    }
+
+    private <T> List<Entry> things(final List<T> dtos, final OutlineKind kind, final Function<T, String> name, final Function<T, String> detail, final Function<T, String> parent) {
         if (dtos == null)
             return List.of();
 
         return IntStream.range(0, dtos.size())
-                .mapToObj(index -> new OutlineNode(new OutlineItem(kind, name.apply(dtos.get(index)), detail.apply(dtos.get(index)), dtos.get(index), index)))
+                .mapToObj(index -> new Entry(new OutlineItem(kind, name.apply(dtos.get(index)), detail.apply(dtos.get(index)), dtos.get(index), index), parent.apply(dtos.get(index))))
                 .toList();
+    }
+
+    /**
+     * The nodes of the things that are in a group (or in the scene itself, for null): a group has under it the groups and the things that
+     * are in it.
+     */
+    private List<OutlineNode> nodes(final List<Entry> entries, final String group, final List<List<Entry>> all) {
+        return entries.stream()
+                .filter(entry -> java.util.Objects.equals(entry.parent(), group))
+                .map(entry -> new OutlineNode(entry.item(), entry.item().kind() == OutlineKind.Group ? contents(entry.item().name(), all) : List.of()))
+                .toList();
+    }
+
+    private List<OutlineNode> contents(final String group, final List<List<Entry>> all) {
+        final var contents = new ArrayList<OutlineNode>();
+        all.forEach(entries -> contents.addAll(nodes(entries, group, all)));
+
+        return contents;
     }
 
     private <T> void collect(final List<Vector3f> positions, final List<T> dtos, final Function<T, Vector3f> position) {

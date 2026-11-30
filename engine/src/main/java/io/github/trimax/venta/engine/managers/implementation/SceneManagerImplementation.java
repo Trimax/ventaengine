@@ -212,6 +212,10 @@ public final class SceneManagerImplementation
     public void onInstanceDeleted(@NonNull final InstanceDeletedEvent event) {
         if (event.instance() instanceof AbstractInstanceImplementation object && object.getParent() != null)
             object.getParent().remove(object);
+
+        // What is deleted must not stay in the children of its group
+        if (event.instance() instanceof AbstractInstanceImplementation object && object.getGroup() != null)
+            object.setGroup(null);
     }
 
     @Override

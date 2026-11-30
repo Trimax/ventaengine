@@ -168,4 +168,45 @@ final class SceneDocumentTest {
             }
         }
     }
+
+    @Test
+    void testGroupsAreThingsOfTheFileLikeTheOthers() {
+        final var document = new SceneDocument("s.json", "{\"groups\": [{\"name\": \"Camp\"}, {\"name\": \"Tents\", \"parent\": \"Camp\"}]}");
+
+        assertTrue(SceneDocument.isThingKind(OutlineKind.Group));
+        assertEquals(2, document.count(OutlineKind.Group));
+        assertEquals("Tents", EntryUtil.getName(document.getEntry(OutlineKind.Group, 1)));
+        assertEquals("Camp", EntryUtil.getParent(document.getEntry(OutlineKind.Group, 1)));
+        assertNull(EntryUtil.getParent(document.getEntry(OutlineKind.Group, 0)));
+        assertEquals(1, document.indexOfGroup("Tents"));
+        assertEquals(-1, document.indexOfGroup("Nothing"));
+        assertEquals(-1, document.indexOfGroup(null));
+    }
+
+    @Test
+    void testGroupCanBeInsertedAndTakenOut() {
+        final var document = new SceneDocument("s.json", "{\"objects\": []}");
+        final var entry = new com.google.gson.JsonObject();
+        EntryUtil.setName(entry, "Camp");
+
+        document.insertEntry(OutlineKind.Group, 0, entry);
+        assertEquals(1, document.getScene().groups().size());
+        assertEquals("Camp", document.getScene().groups().getFirst().name());
+
+        document.removeEntry(OutlineKind.Group, 0);
+        assertEquals(0, document.count(OutlineKind.Group));
+    }
+
+    @Test
+    void testParentFieldIsSetAndTakenOutWithoutTouchingTheOtherFields() {
+        final var entry = new SceneDocument("s.json", SCENE).getEntry(OutlineKind.Object, 0);
+
+        EntryUtil.setParent(entry, "Camp");
+        assertEquals("Camp", EntryUtil.getParent(entry));
+        assertEquals("Chest", EntryUtil.getName(entry));
+
+        EntryUtil.setParent(entry, null);
+        assertNull(EntryUtil.getParent(entry));
+        assertFalse(entry.has("parent"), "No group is no field");
+    }
 }
