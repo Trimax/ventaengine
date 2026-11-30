@@ -31,23 +31,23 @@ final class OutlineUtilTest {
     }
 
     @Test
-    void testSceneIsTheRootAndHoldsTheCategoriesThatAreNotEmpty() {
+    void testSceneIsTheRootAndHoldsTheSettingsAndWhatIsInTheSceneItself() {
         final var outline = OutlineUtil.build("beach.json", ParsingUtil.asObject(SCENE, SceneDTO.class));
 
         assertEquals(OutlineKind.Scene, outline.item().kind());
         assertEquals("beach.json", outline.item().name());
-        assertEquals(List.of("Environment", "Objects", "Lights", "Sounds"), outline.children().stream().map(child -> child.item().name()).toList());
+        assertEquals(List.of("Environment", "Chest", "Palm", "Lamp", "Surf"), outline.children().stream().map(child -> child.item().name()).toList(),
+                "The settings, then what is in the scene itself: the groups, then the things by their kinds");
     }
 
     @Test
     void testThingsAreListedByTheirNamesWithTheFilesTheyAreMadeOf() {
-        final var objects = node(OutlineUtil.build("s.json", ParsingUtil.asObject(SCENE, SceneDTO.class)), "Objects");
+        final var chest = node(OutlineUtil.build("s.json", ParsingUtil.asObject(SCENE, SceneDTO.class)), "Chest");
 
-        assertEquals(2, objects.children().size());
-        assertEquals("Chest", objects.children().get(0).item().name());
-        assertEquals("chest.json", objects.children().get(0).item().detail());
-        assertEquals(OutlineKind.Object, objects.children().get(0).item().kind());
-        assertNotNull(objects.children().get(0).item().source(), "The inspector shows the part of the file");
+        assertEquals("Chest", chest.item().name());
+        assertEquals("chest.json", chest.item().detail());
+        assertEquals(OutlineKind.Object, chest.item().kind());
+        assertNotNull(chest.item().source(), "The inspector shows the part of the file");
     }
 
     @Test
@@ -137,25 +137,33 @@ final class OutlineUtilTest {
             """;
 
     @Test
-    void testGroupsAreInTheirOwnCategoryAndHoldWhatIsInThem() {
+    void testGroupsHoldWhatIsInThemAtAnyDepthAndTheSceneHoldsTheRest() {
         final var outline = OutlineUtil.build("s.json", ParsingUtil.asObject(GROUPED, SceneDTO.class));
 
-        assertEquals(List.of("Groups", "Objects"), outline.children().stream().map(child -> child.item().name()).toList(),
-                "The lights are all in a group, so the category of the lights is not there");
+        assertEquals(List.of("Camp", "Lonely", "Palm"), outline.children().stream().map(child -> child.item().name()).toList(),
+                "No categories: the groups first, then the things that are in no group");
 
-        final var groups = node(outline, "Groups");
-        assertEquals(List.of("Camp", "Lonely"), groups.children().stream().map(child -> child.item().name()).toList(), "Only the groups that are in the scene itself");
-
-        final var camp = node(groups, "Camp");
+        final var camp = node(outline, "Camp");
         assertEquals(List.of("Tents", "Lamp"), camp.children().stream().map(child -> child.item().name()).toList(), "The groups first, then the things");
         assertEquals(List.of("Chest"), node(camp, "Tents").children().stream().map(child -> child.item().name()).toList());
     }
 
     @Test
-    void testCategoryHoldsOnlyWhatIsInNoGroup() {
-        final var objects = node(OutlineUtil.build("s.json", ParsingUtil.asObject(GROUPED, SceneDTO.class)), "Objects");
+    void testSceneAndGroupsListTheirThingsTheSameWay() {
+        final var scene = ParsingUtil.asObject("""
+                {
+                  "groups": [{"name": "G"}],
+                  "lights": [{"name": "L1", "light": "l.json", "position": {"x": 0, "y": 0, "z": 0}}, {"name": "L2", "light": "l.json", "position": {"x": 0, "y": 0, "z": 0}, "parent": "G"}],
+                  "objects": [{"name": "O1", "object": "o.json", "position": {"x": 0, "y": 0, "z": 0}, "angles": {"x": 0, "y": 0, "z": 0}, "scale": {"x": 1, "y": 1, "z": 1}},
+                              {"name": "O2", "object": "o.json", "position": {"x": 0, "y": 0, "z": 0}, "angles": {"x": 0, "y": 0, "z": 0}, "scale": {"x": 1, "y": 1, "z": 1}, "parent": "G"}],
+                  "soundSources": [{"name": "S1", "soundSource": "s.json", "position": {"x": 0, "y": 0, "z": 0}}, {"name": "S2", "soundSource": "s.json", "position": {"x": 0, "y": 0, "z": 0}, "parent": "G"}]
+                }
+                """, SceneDTO.class);
 
-        assertEquals(List.of("Palm"), objects.children().stream().map(child -> child.item().name()).toList());
+        final var outline = OutlineUtil.build("s.json", scene);
+
+        assertEquals(List.of("G", "O1", "L1", "S1"), outline.children().stream().map(child -> child.item().name()).toList());
+        assertEquals(List.of("O2", "L2", "S2"), node(outline, "G").children().stream().map(child -> child.item().name()).toList());
     }
 
     @Test

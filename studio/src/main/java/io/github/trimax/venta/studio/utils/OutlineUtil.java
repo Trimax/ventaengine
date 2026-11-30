@@ -16,8 +16,8 @@ import lombok.NonNull;
 import lombok.experimental.UtilityClass;
 
 /**
- * Makes the hierarchy of a scene from its file: the settings of the environment, then the things of the scene by their kinds.
- * The categories that have nothing in them are not in the hierarchy.
+ * Makes the hierarchy of a scene from its file: the settings of the environment, then what is in the scene itself and in its groups, as a
+ * tree: a group has under it the groups and the things that are in it, and the scene has the ones that are in no group the same way.
  */
 @UtilityClass
 public final class OutlineUtil {
@@ -37,14 +37,9 @@ public final class OutlineUtil {
         final var kinds = List.of(groups, objects, lights, terrains, waters, emitters, billboards, sounds);
 
         add(children, category("Environment", settings(scene)));
-        add(children, category("Groups", nodes(groups, null, kinds)));
-        add(children, category("Objects", nodes(objects, null, kinds)));
-        add(children, category("Lights", nodes(lights, null, kinds)));
-        add(children, category("Terrain", nodes(terrains, null, kinds)));
-        add(children, category("Water", nodes(waters, null, kinds)));
-        add(children, category("Emitters", nodes(emitters, null, kinds)));
-        add(children, category("Billboards", nodes(billboards, null, kinds)));
-        add(children, category("Sounds", nodes(sounds, null, kinds)));
+
+        // What is in no group is in the scene itself, listed as what is in a group is: the groups first, then the things by their kinds
+        children.addAll(contents(null, kinds));
 
         return new OutlineNode(new OutlineItem(OutlineKind.Scene, sceneName, "", scene), children);
     }

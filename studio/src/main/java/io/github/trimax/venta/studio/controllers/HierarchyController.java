@@ -32,6 +32,7 @@ import io.github.trimax.venta.studio.services.PlacementService;
 import io.github.trimax.venta.studio.services.SceneEditService;
 import io.github.trimax.venta.studio.services.SelectionService;
 import io.github.trimax.venta.studio.utils.GroupTreeUtil;
+import io.github.trimax.venta.studio.utils.OutlineIconUtil;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -67,6 +68,7 @@ public final class HierarchyController {
                 super.updateItem(item, empty);
 
                 setText(empty || item == null ? null : item.detail().isEmpty() ? item.name() : item.name() + "  ·  " + item.detail());
+                setGraphic(empty || item == null ? null : OutlineIconUtil.of(item.kind()));
                 getStyleClass().removeAll("category", "setting");
                 if (!empty && item != null && item.kind() == OutlineKind.Category)
                     getStyleClass().add("category");

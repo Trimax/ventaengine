@@ -274,7 +274,7 @@ When `isConsoleEnabled` is set in the render configuration, F12 opens the consol
   again, a changed texture is loaded again, and a changed scene file is read again (with a question when the scene has changes that
   are not saved); a file that has unsaved changes here is kept as it is here
 * **Groups** — `Create Group` and `Group Selection` (`Cmd+G`, `Ungroup` is `Cmd+Shift+G`) of the Object menu and the menu of the Hierarchy make
-  groups; the Hierarchy is a tree, a group holds the groups and the things that are in it, and a thing is put in a group (or taken out of
+  groups; the Hierarchy is one tree (every item has a picture of its kind and its own color: a folder for a group, a cube for an object, a bulb, a flame, a card, a speaker, hills, waves), the scene and a group list what is in them the same way (the groups first, then the things by their kinds), and a thing is put in a group (or taken out of
   it) by dragging it onto the group, onto a category or onto a thing of another group. A thing that goes to another group stays where it is
   in the world: its place, angles and size in the group are made from where it is (a thing that is turned inside a group that is scaled
   unequally gets a little sheared, and the status line says so). A group that is chosen has a frame round everything that is in it and the
