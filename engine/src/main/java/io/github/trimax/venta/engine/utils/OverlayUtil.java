@@ -24,10 +24,10 @@ public final class OverlayUtil {
     public List<Mark> marks(@NonNull final SceneInstance scene) {
         final var marks = new ArrayList<Mark>();
 
-        scene.getLights().forEach(light -> marks.add(new Mark(light, Mark.Kind.Light, light.getPosition())));
-        scene.getEmitters().forEach(emitter -> marks.add(new Mark(emitter, Mark.Kind.Emitter, emitter.getPosition())));
-        scene.getBillboards().forEach(billboard -> marks.add(new Mark(billboard, Mark.Kind.Billboard, billboard.getPosition())));
-        scene.getSoundSources().forEach(sound -> marks.add(new Mark(sound, Mark.Kind.Sound, sound.getPosition())));
+        scene.getLights().forEach(light -> marks.add(new Mark(light, Mark.Kind.Light, light.getWorldPosition())));
+        scene.getEmitters().forEach(emitter -> marks.add(new Mark(emitter, Mark.Kind.Emitter, emitter.getWorldPosition())));
+        scene.getBillboards().forEach(billboard -> marks.add(new Mark(billboard, Mark.Kind.Billboard, billboard.getWorldPosition())));
+        scene.getSoundSources().forEach(sound -> marks.add(new Mark(sound, Mark.Kind.Sound, sound.getWorldPosition())));
 
         return marks;
     }

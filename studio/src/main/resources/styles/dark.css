@@ -15,6 +15,17 @@
     -studio-warning: #e0b050;
     -studio-error: #f28b82;
 
+    /* The colors of the pictures of the items of the hierarchy, by their kinds */
+    -studio-icon-group: #d9b36a;
+    -studio-icon-object: #8fb4ff;
+    -studio-icon-light: #ffd24d;
+    -studio-icon-emitter: #ff8f56;
+    -studio-icon-billboard: #bb94ff;
+    -studio-icon-sound: #5fd1b0;
+    -studio-icon-terrain: #a9c36a;
+    -studio-icon-water: #4da6ff;
+    -studio-icon-setting: #8e97aa;
+
     -fx-base: #2a2f39;
     -fx-background: -studio-bg;
     -fx-control-inner-background: #1f232b;
@@ -119,3 +130,28 @@
 .tab-pane > .tab-header-area > .headers-region > .tab:selected {
     -fx-background-color: -studio-raised;
 }
+
+/* The item of the hierarchy that a dragged thing would go in */
+.tree-cell.drop-target {
+    -fx-background-color: -studio-accent-soft;
+    -fx-border-color: -studio-accent;
+    -fx-border-width: 1;
+}
+
+/* The pictures of the items of the hierarchy: lines of the color of the kind, no fill */
+.outline-icon {
+    -fx-fill: transparent;
+    -fx-stroke-width: 1.25;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.outline-icon-group { -fx-stroke: -studio-icon-group; }
+.outline-icon-object { -fx-stroke: -studio-icon-object; }
+.outline-icon-light { -fx-stroke: -studio-icon-light; }
+.outline-icon-emitter { -fx-stroke: -studio-icon-emitter; }
+.outline-icon-billboard { -fx-stroke: -studio-icon-billboard; }
+.outline-icon-sound { -fx-stroke: -studio-icon-sound; }
+.outline-icon-terrain { -fx-stroke: -studio-icon-terrain; }
+.outline-icon-water { -fx-stroke: -studio-icon-water; }
+.outline-icon-setting { -fx-stroke: -studio-icon-setting; }

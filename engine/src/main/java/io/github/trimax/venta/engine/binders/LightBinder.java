@@ -58,13 +58,13 @@ public final class LightBinder extends AbstractBinder {
         final var cone = light.getCone();
         bind(program.getUniformID(ShaderLightUniform.Spot.getUniformName(lightIndex)), cone != null);
         if (cone != null) {
-            bind(program.getUniformID(ShaderLightUniform.Direction.getUniformName(lightIndex)), light.getDirection());
+            bind(program.getUniformID(ShaderLightUniform.Direction.getUniformName(lightIndex)), light.getWorldDirection());
             bind(program.getUniformID(ShaderLightUniform.ConeInner.getUniformName(lightIndex)), cone.getCosInner());
             bind(program.getUniformID(ShaderLightUniform.ConeOuter.getUniformName(lightIndex)), cone.getCosOuter());
         }
 
         /* Position */
-        bind(program.getUniformID(ShaderLightUniform.Position.getUniformName(lightIndex)), light.getPosition());
+        bind(program.getUniformID(ShaderLightUniform.Position.getUniformName(lightIndex)), light.getWorldPosition());
 
         /* Color and intensity */
         bindColor(program.getUniformID(ShaderLightUniform.Color.getUniformName(lightIndex)), light.getColor());

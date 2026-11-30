@@ -39,6 +39,7 @@ public final class SceneInstanceImplementation extends AbstractInstanceImplement
     private final Set<EmitterInstanceImplementation> emitters = new LinkedHashSet<>();
     private final Set<ObjectInstanceImplementation> objects = new LinkedHashSet<>();
     private final Set<LightInstanceImplementation> lights = new LinkedHashSet<>();
+    private final Set<GroupInstanceImplementation> groups = new LinkedHashSet<>();
 
     private CubemapEntityImplementation skybox;
 
@@ -112,6 +113,12 @@ public final class SceneInstanceImplementation extends AbstractInstanceImplement
     }
 
     @Override
+    public void add(@NonNull final GroupInstance group) {
+        if (group instanceof GroupInstanceImplementation instance)
+            attach(groups, instance);
+    }
+
+    @Override
     public void add(@NonNull final ObjectInstance object) {
         if (object instanceof ObjectInstanceImplementation instance)
             attach(objects, instance);
@@ -165,11 +172,11 @@ public final class SceneInstanceImplementation extends AbstractInstanceImplement
 
     /** Detaches all the instances, so they can be added to other scenes; used when the scene is deleted */
     public void detachAll() {
-        StreamEx.of(terrainSurfaces, waterSurfaces, soundSources, billboards, emitters, objects, lights)
+        StreamEx.of(terrainSurfaces, waterSurfaces, soundSources, billboards, emitters, objects, lights, groups)
                 .flatMap(Set::stream)
                 .forEach(AbstractInstanceImplementation::removeParent);
 
-        StreamEx.of(terrainSurfaces, waterSurfaces, soundSources, billboards, emitters, objects, lights)
+        StreamEx.of(terrainSurfaces, waterSurfaces, soundSources, billboards, emitters, objects, lights, groups)
                 .forEach(Set::clear);
     }
 
@@ -181,7 +188,7 @@ public final class SceneInstanceImplementation extends AbstractInstanceImplement
     }
 
     private void detach(final AbstractInstanceImplementation instance) {
-        StreamEx.of(terrainSurfaces, waterSurfaces, soundSources, billboards, emitters, objects, lights)
+        StreamEx.of(terrainSurfaces, waterSurfaces, soundSources, billboards, emitters, objects, lights, groups)
                 .forEach(instances -> instances.remove(instance));
         instance.removeParent();
     }

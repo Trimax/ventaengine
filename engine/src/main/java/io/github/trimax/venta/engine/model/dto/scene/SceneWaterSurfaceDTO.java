@@ -11,5 +11,6 @@ public record SceneWaterSurfaceDTO(@NonNull String name,
                                    @NonNull String waterSurface,
                                    @NonNull Vector3f position,
                                    Vector3f angles,
-                                   Vector3f scale) {
+                                   Vector3f scale,
+                                   String parent) {
 }

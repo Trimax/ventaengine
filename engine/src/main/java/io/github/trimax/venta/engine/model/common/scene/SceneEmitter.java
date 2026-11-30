@@ -22,7 +22,10 @@ public final class SceneEmitter {
     @NonNull
     Vector3f position;
 
+    /** The name of the group the thing is in, null for none */
+    String parent;
+
     public SceneEmitter(@NonNull final SceneEmitterDTO dto, @NonNull final EmitterPrefab prefab) {
-        this(dto.name(), prefab, dto.position());
+        this(dto.name(), prefab, dto.position(), dto.parent());
     }
 }

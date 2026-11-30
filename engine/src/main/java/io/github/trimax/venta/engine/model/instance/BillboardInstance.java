@@ -7,7 +7,7 @@ import lombok.NonNull;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
 
-public interface BillboardInstance extends AbstractInstance {
+public interface BillboardInstance extends GroupMember {
     ProgramEntity getProgram();
 
     SpriteEntity getSprite();

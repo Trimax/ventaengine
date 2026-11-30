@@ -18,6 +18,7 @@ import io.github.trimax.venta.engine.memory.Memory;
 import io.github.trimax.venta.engine.model.common.geo.BoundingBox;
 import io.github.trimax.venta.engine.model.common.overlay.EditorOverlay;
 import io.github.trimax.venta.engine.model.common.overlay.Mark;
+import io.github.trimax.venta.engine.model.instance.GroupInstance;
 import io.github.trimax.venta.engine.model.instance.LightInstance;
 import io.github.trimax.venta.engine.model.instance.implementation.CameraInstanceImplementation;
 import io.github.trimax.venta.engine.model.instance.implementation.ObjectInstanceImplementation;
@@ -28,6 +29,7 @@ import io.github.trimax.venta.engine.model.states.WindowState;
 import io.github.trimax.venta.engine.registries.implementation.ProgramRegistryImplementation;
 import io.github.trimax.venta.engine.utils.GizmoUtil;
 import io.github.trimax.venta.engine.utils.GroundUtil;
+import io.github.trimax.venta.engine.utils.GroupBoundsUtil;
 import io.github.trimax.venta.engine.utils.LightShapeUtil;
 import io.github.trimax.venta.engine.utils.OverlayUtil;
 import lombok.AccessLevel;
@@ -134,6 +136,8 @@ public final class EditorOverlayRenderer {
         final var selected = overlay.getSelected();
         if (selected instanceof ObjectInstanceImplementation object)
             addBrackets(batch, object.getBox(), object.getTransform().getMatrix());
+        else if (selected instanceof GroupInstance group)
+            addBrackets(batch, GroupBoundsUtil.of(group), new Matrix4f());
         else if (selected instanceof TerrainSurfaceInstanceImplementation terrain)
             addBrackets(batch, GroundUtil.box(terrain), terrain.getTransform().getMatrix());
         else if (selected instanceof WaterSurfaceInstanceImplementation water)

@@ -22,7 +22,10 @@ public final class SceneSoundSource {
     @NonNull
     Vector3f position;
 
+    /** The name of the group the thing is in, null for none */
+    String parent;
+
     public SceneSoundSource(@NonNull final SceneSoundSourceDTO dto, @NonNull final SoundSourcePrefab prefab) {
-        this(dto.name(), prefab, dto.position());
+        this(dto.name(), prefab, dto.position(), dto.parent());
     }
 }

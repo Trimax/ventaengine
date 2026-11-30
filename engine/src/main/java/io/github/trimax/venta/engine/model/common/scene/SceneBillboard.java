@@ -26,7 +26,10 @@ public final class SceneBillboard {
     @NonNull
     Vector2f size;
 
+    /** The name of the group the thing is in, null for none */
+    String parent;
+
     public SceneBillboard(@NonNull final SceneBillboardDTO dto, @NonNull final BillboardPrefab prefab) {
-        this(dto.name(), prefab, dto.position(), dto.size());
+        this(dto.name(), prefab, dto.position(), dto.size(), dto.parent());
     }
 }

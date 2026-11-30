@@ -12,6 +12,7 @@ import io.github.trimax.venta.engine.model.dto.scene.SceneBloomDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneDirectionalLightDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneEmitterDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneFogDTO;
+import io.github.trimax.venta.engine.model.dto.scene.SceneGroupDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneLightDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneLightShaftsDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneObjectDTO;
@@ -28,6 +29,7 @@ public record SceneDTO(List<SceneLightDTO> lights,
                        List<SceneSoundSourceDTO> soundSources,
                        List<SceneTerrainSurfaceDTO> terrainSurfaces,
                        List<SceneWaterSurfaceDTO> waterSurfaces,
+                       List<SceneGroupDTO> groups,
                        SceneDirectionalLightDTO directionalLight,
                        ColorDTO ambientLight,
                        SceneFogDTO fog,

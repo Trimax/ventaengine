@@ -7,7 +7,7 @@ import io.github.trimax.venta.engine.model.entity.TextureEntity;
 import lombok.NonNull;
 import org.joml.Vector3fc;
 
-public interface TerrainSurfaceInstance extends AbstractInstance {
+public interface TerrainSurfaceInstance extends GroupMember {
     Vector3fc getPosition();
 
     Vector3fc getRotation();

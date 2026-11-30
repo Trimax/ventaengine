@@ -52,28 +52,28 @@ public final class DebugRenderer extends AbstractRenderer<SceneInstanceImplement
 
     private void render(final EmitterInstanceImplementation emitter) {
         try (final var _ = gizmoRenderer.withContext(getContext())
-                .withModelMatrix(emitter.getPosition(), emitter.getTransform().getRotation(), emitter.getTransform().getScale())) {
+                .withModelMatrix(emitter.getTransform().getMatrix())) {
             gizmoRenderer.render(emitter.getGizmo());
         }
     }
 
     private void render(final ObjectInstanceImplementation object) {
         try (final var _ = gizmoRenderer.withContext(getContext())
-                .withModelMatrix(object.getPosition(), object.getRotation(), object.getScale())) {
+                .withModelMatrix(object.getTransform().getMatrix())) {
             gizmoRenderer.render(object.getGizmo());
         }
     }
 
     private void render(final LightInstanceImplementation light) {
         try (final var _ = gizmoRenderer.withContext(getContext())
-                .withModelMatrix(light.getPosition(), VECTOR_ZERO, VECTOR_ONE)) {
+                .withModelMatrix(new Matrix4f().translation(light.getWorldPosition()))) {
             gizmoRenderer.render(light.getGizmo());
         }
     }
 
     private void render(final SoundSourceInstanceImplementation sound) {
         try (final var _ = gizmoRenderer.withContext(getContext())
-                .withModelMatrix(sound.getPosition(), VECTOR_ZERO, VECTOR_ONE)) {
+                .withModelMatrix(new Matrix4f().translation(sound.getWorldPosition()))) {
             gizmoRenderer.render(sound.getGizmo());
         }
     }

@@ -6,7 +6,7 @@ import io.github.trimax.venta.engine.enums.DrawMode;
 import io.github.trimax.venta.engine.model.entity.TextureEntity;
 import lombok.NonNull;
 
-public interface EmitterInstance extends AbstractInstance {
+public interface EmitterInstance extends GroupMember {
     Vector3fc getPosition();
 
     Vector3fc getParticleVelocity();

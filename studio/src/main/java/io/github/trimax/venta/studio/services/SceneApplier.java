@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
 
+import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
@@ -29,6 +30,7 @@ import io.github.trimax.venta.engine.model.dto.LightDTO;
 import io.github.trimax.venta.engine.model.dto.SceneDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneBillboardDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneEmitterDTO;
+import io.github.trimax.venta.engine.model.dto.scene.SceneGroupDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneLightDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneObjectDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneSoundSourceDTO;
@@ -36,8 +38,16 @@ import io.github.trimax.venta.engine.model.dto.scene.SceneTerrainSurfaceDTO;
 import io.github.trimax.venta.engine.model.dto.scene.SceneWaterSurfaceDTO;
 import io.github.trimax.venta.engine.model.instance.AbstractInstance;
 import io.github.trimax.venta.engine.model.instance.implementation.AbstractInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.implementation.WaterSurfaceInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.implementation.TerrainSurfaceInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.implementation.ObjectInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.implementation.GroupInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.implementation.EmitterInstanceImplementation;
+import io.github.trimax.venta.engine.model.instance.implementation.BillboardInstanceImplementation;
 import io.github.trimax.venta.engine.model.instance.BillboardInstance;
 import io.github.trimax.venta.engine.model.instance.EmitterInstance;
+import io.github.trimax.venta.engine.model.instance.GroupInstance;
+import io.github.trimax.venta.engine.model.instance.GroupMember;
 import io.github.trimax.venta.engine.model.instance.LightInstance;
 import io.github.trimax.venta.engine.model.instance.ObjectInstance;
 import io.github.trimax.venta.engine.model.instance.SceneInstance;
@@ -47,6 +57,7 @@ import io.github.trimax.venta.engine.model.instance.WaterSurfaceInstance;
 import io.github.trimax.venta.engine.services.ResourceService;
 import io.github.trimax.venta.engine.utils.ParsingUtil;
 import io.github.trimax.venta.studio.StudioSession;
+import io.github.trimax.venta.studio.utils.GroupTreeUtil;
 import io.github.trimax.venta.studio.utils.PlacementUtil;
 import io.github.trimax.venta.studio.utils.ResourceKindUtil;
 import io.github.trimax.venta.studio.model.document.SceneDocument;
@@ -138,7 +149,7 @@ public final class SceneApplier {
             remove(target.kind(), users.get(position));
 
         for (final var index : users)
-            create(target.kind(), index, document.getEntry(target.kind(), index));
+            create(target.kind(), index, document.getEntry(target.kind(), index), document);
     }
 
     /** Makes again the things of the scene that are made of the files: the places among the things of their kinds are the same */
@@ -152,7 +163,7 @@ public final class SceneApplier {
         for (int position = all.size() - 1; position >= 0; position--)
             remove(all.get(position).getKey(), all.get(position).getValue());
 
-        all.forEach(entry -> create(entry.getKey(), entry.getValue(), document.getEntry(entry.getKey(), entry.getValue())));
+        all.forEach(entry -> create(entry.getKey(), entry.getValue(), document.getEntry(entry.getKey(), entry.getValue()), document));
     }
 
     /**
@@ -284,6 +295,7 @@ public final class SceneApplier {
             case SoundSourceInstance sound -> scene.add(sound);
             case TerrainSurfaceInstance terrain -> scene.add(terrain);
             case WaterSurfaceInstance water -> scene.add(water);
+            case GroupInstance group -> scene.add(group);
             default -> {
             }
         }
@@ -302,6 +314,7 @@ public final class SceneApplier {
             case Sound -> scene.getSoundSources();
             case Terrain -> scene.getTerrainSurfaces();
             case Water -> scene.getWaterSurfaces();
+            case Group -> scene.getGroups();
             default -> null;
         };
     }
@@ -310,7 +323,7 @@ public final class SceneApplier {
      * Makes the thing of the engine that the entry of the file describes, and puts it in the place among the things of its kind: the
      * things after it are taken out of the scene and put back after it, because the scene keeps its things in the order of the file.
      */
-    public void create(@NonNull final OutlineKind kind, final int index, @NonNull final JsonObject entry) {
+    public void create(@NonNull final OutlineKind kind, final int index, @NonNull final JsonObject entry, @NonNull final SceneDocument document) {
         final var scene = context.getSceneManager().getCurrent();
         final var text = entry.toString();
 
@@ -354,6 +367,7 @@ public final class SceneApplier {
                 final var dto = ParsingUtil.asObject(text, SceneWaterSurfaceDTO.class);
                 yield context.getWaterSurfaceManager().create(dto.name(), context.getWaterSurfaceRepository().get(dto.waterSurface()));
             }
+            case Group -> context.getGroupManager().create(ParsingUtil.asObject(text, SceneGroupDTO.class).name());
             default -> throw new IllegalArgumentException(kind + " is not a thing of a scene");
         };
 
@@ -362,6 +376,7 @@ public final class SceneApplier {
         tail.forEach(thing -> add(scene, thing));
 
         applyTransform(created, entry);
+        applyParent(created, entry, document);
         applyDrawMode(created);
     }
 
@@ -394,16 +409,68 @@ public final class SceneApplier {
             case SoundSourceInstance sound -> context.getSoundSourceManager().delete(sound);
             case TerrainSurfaceInstance terrain -> context.getTerrainSurfaceManager().delete(terrain);
             case WaterSurfaceInstance water -> context.getWaterSurfaceManager().delete(water);
+            case GroupInstance group -> context.getGroupManager().delete(group);
             default -> {
             }
         }
     }
 
     /** The place of the thing in the scene of the engine is what the file says */
-    public void apply(@NonNull final OutlineKind kind, final int index, @NonNull final JsonObject entry) {
+    public void apply(@NonNull final OutlineKind kind, final int index, @NonNull final JsonObject entry, @NonNull final SceneDocument document) {
         final var instance = instanceOf(kind, index);
-        if (instance != null)
+        if (instance != null) {
             applyTransform(instance, entry);
+            applyParent(instance, entry, document);
+        }
+    }
+
+    /** Puts every thing of the scene in the group its entry names: after a group was made or taken out, the things that name it follow */
+    public void relinkAll(@NonNull final SceneDocument document) {
+        for (final var kind : GroupTreeUtil.KINDS)
+            for (int index = 0; index < document.count(kind); index++) {
+                final var instance = instanceOf(kind, index);
+                if (instance != null)
+                    applyParent(instance, document.getEntry(kind, index), document);
+            }
+    }
+
+    /**
+     * The matrix of a thing in the world, as the engine has it now: what a thing that goes to another group has to keep. A light and a
+     * sound have a place only.
+     *
+     * @return the matrix (a copy), null when the scene has no such thing
+     */
+    public Matrix4f worldMatrixOf(@NonNull final OutlineKind kind, final int index) {
+        return switch (instanceOf(kind, index)) {
+            case ObjectInstanceImplementation object -> new Matrix4f(object.getTransform().getMatrix());
+            case TerrainSurfaceInstanceImplementation terrain -> new Matrix4f(terrain.getTransform().getMatrix());
+            case WaterSurfaceInstanceImplementation water -> new Matrix4f(water.getTransform().getMatrix());
+            case EmitterInstanceImplementation emitter -> new Matrix4f(emitter.getTransform().getMatrix());
+            case BillboardInstanceImplementation billboard -> new Matrix4f(billboard.getTransform().getMatrix());
+            case GroupInstanceImplementation group -> new Matrix4f(group.getTransform().getMatrix());
+            case GroupMember member -> new Matrix4f().translation(member.getWorldPosition());
+            case null, default -> null;
+        };
+    }
+
+    /**
+     * Puts a thing in the group its entry names, or in the scene itself. The groups of the scene are the groups of the file in the same order,
+     * so the group is found by the place of its name in the file: the name of an instance doesn't change when a group is renamed.
+     */
+    private void applyParent(final AbstractInstance instance, final JsonObject entry, final SceneDocument document) {
+        if (!(instance instanceof GroupMember member))
+            return;
+
+        final var name = EntryUtil.getParent(entry);
+        final var index = name == null ? -1 : document.indexOfGroup(name);
+        final var group = index < 0 ? null : instanceOf(OutlineKind.Group, index);
+
+        try {
+            member.setGroup(group instanceof GroupInstance found ? found : null);
+        } catch (final IllegalArgumentException exception) {
+            // The commands don't make a circle, a file that has one is refused when the scene is read: what is left is a thing that stays out
+            member.setGroup(null);
+        }
     }
 
     private void applyTransform(final AbstractInstance instance, final JsonObject entry) {
@@ -438,6 +505,11 @@ public final class SceneApplier {
                 billboard.setSize(EntryUtil.getVector(entry, EntryUtil.SIZE, ONE_BY_ONE));
             }
             case SoundSourceInstance sound -> sound.setPosition(position);
+            case GroupInstance group -> {
+                group.setPosition(position);
+                group.setRotation(angles);
+                group.setScale(scale);
+            }
             default -> {
             }
         }

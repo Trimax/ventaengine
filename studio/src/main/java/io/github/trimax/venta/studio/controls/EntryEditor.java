@@ -65,7 +65,7 @@ public final class EntryEditor extends VBox {
         position = vector("Position", EntryUtil.POSITION, POSITION_STEP, "Move", 3, ZERO, 1.f);
         getChildren().add(position);
 
-        final var transformable = kind == OutlineKind.Object || kind == OutlineKind.Terrain || kind == OutlineKind.Water;
+        final var transformable = kind == OutlineKind.Object || kind == OutlineKind.Terrain || kind == OutlineKind.Water || kind == OutlineKind.Group;
         angles = transformable ? vector("Rotation", EntryUtil.ANGLES, ANGLE_STEP, "Rotate", 3, ZERO, (float) (180.0 / Math.PI)) : null;
         scale = transformable ? vector("Scale", EntryUtil.SCALE, SCALE_STEP, "Scale", 3, ONE, 1.f) : null;
         direction = kind == OutlineKind.Light ? vector("Direction", EntryUtil.DIRECTION, 0.05f, "Turn", 3, ZERO, 1.f) : null;
@@ -101,7 +101,11 @@ public final class EntryEditor extends VBox {
         if (text.isEmpty() || text.equals(EntryUtil.getName(service.getDocument().getEntry(kind, index))))
             return;
 
-        service.edit(kind, index, "Rename", "name", entry -> EntryUtil.setName(entry, text));
+        // The things that are in a group name it, so a group is renamed together with them
+        if (kind == OutlineKind.Group)
+            service.renameGroup(index, text);
+        else
+            service.edit(kind, index, "Rename", "name", entry -> EntryUtil.setName(entry, text));
     }
 
     /**
