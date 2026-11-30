@@ -58,6 +58,8 @@ public final class MenuController {
     @FXML private MenuItem menuRedo;
     @FXML private MenuItem menuDuplicate;
     @FXML private MenuItem menuDelete;
+    @FXML private MenuItem menuGroup;
+    @FXML private MenuItem menuUngroup;
     @FXML private Menu menuObject;
     @FXML private CheckMenuItem viewHierarchy;
     @FXML private CheckMenuItem viewInspector;
@@ -103,6 +105,28 @@ public final class MenuController {
         placement.chooseAndPlace(OutlineKind.valueOf((String) item.getUserData()));
     }
 
+    /** An empty group, where the camera turns round */
+    @FXML
+    public void onCreateGroup(final ActionEvent event) {
+        edits.createGroup(session.getCamera().getPivot());
+    }
+
+    /** What is chosen goes in a new group, where it is */
+    @FXML
+    public void onGroup(final ActionEvent event) {
+        final var item = selection.getSelected();
+        if (item != null && item.isThing())
+            edits.groupSelection(item.kind(), item.index());
+    }
+
+    /** The group that is chosen is taken away, what was in it stays where it is */
+    @FXML
+    public void onUngroup(final ActionEvent event) {
+        final var item = selection.getSelected();
+        if (item != null && item.kind() == OutlineKind.Group)
+            edits.ungroup(item.index());
+    }
+
     @FXML
     public void onDuplicate(final ActionEvent event) {
         final var item = selection.getSelected();
@@ -123,6 +147,8 @@ public final class MenuController {
         final var thing = event.item() != null && event.item().isThing();
         menuDuplicate.setDisable(!thing);
         menuDelete.setDisable(!thing);
+        menuGroup.setDisable(!thing);
+        menuUngroup.setDisable(!thing || event.item().kind() != OutlineKind.Group);
     }
 
     @FXML

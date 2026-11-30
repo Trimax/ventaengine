@@ -273,6 +273,14 @@ When `isConsoleEnabled` is set in the render configuration, F12 opens the consol
   entered again, the files that another program changed are shown: the things that are made of a changed file or material are made
   again, a changed texture is loaded again, and a changed scene file is read again (with a question when the scene has changes that
   are not saved); a file that has unsaved changes here is kept as it is here
+* **Groups** — `Create Group` and `Group Selection` (`Cmd+G`, `Ungroup` is `Cmd+Shift+G`) of the Object menu and the menu of the Hierarchy make
+  groups; the Hierarchy is a tree, a group holds the groups and the things that are in it, and a thing is put in a group (or taken out of
+  it) by dragging it onto the group, onto a category or onto a thing of another group. A thing that goes to another group stays where it is
+  in the world: its place, angles and size in the group are made from where it is (a thing that is turned inside a group that is scaled
+  unequally gets a little sheared, and the status line says so). A group that is chosen has a frame round everything that is in it and the
+  handles at its own place; the handles of a thing in a group move it in the world, whatever the group is turned or scaled by, and the
+  Inspector shows the numbers in the group. Renaming a group changes the files of the things that are in it, and deleting or copying one
+  takes all that is in it, each in one step of the history; `Ungroup` takes the group away and leaves what is in it where it is
 * **Handles** — the chosen thing has handles that the engine draws over the image and picks under the mouse; the studio only forwards the
   mouse and writes the result to the scene as a command (a whole drag is one step of the history). The tools are `Q` (only choose),
   `W` (move: arrows and the squares of the planes), `E` (turn: a ring for every axis) and `R` (scale: a cube for every axis, and one in

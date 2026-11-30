@@ -119,3 +119,10 @@
 .tab-pane > .tab-header-area > .headers-region > .tab:selected {
     -fx-background-color: -studio-raised;
 }
+
+/* The item of the hierarchy that a dragged thing would go in */
+.tree-cell.drop-target {
+    -fx-background-color: -studio-accent-soft;
+    -fx-border-color: -studio-accent;
+    -fx-border-width: 1;
+}

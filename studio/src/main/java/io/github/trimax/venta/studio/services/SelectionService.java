@@ -26,6 +26,8 @@ import io.github.trimax.venta.engine.model.instance.TerrainSurfaceInstance;
 import io.github.trimax.venta.engine.model.instance.WaterSurfaceInstance;
 import io.github.trimax.venta.engine.model.common.geo.BoundingBox;
 import io.github.trimax.venta.engine.utils.GroundUtil;
+import io.github.trimax.venta.engine.utils.GroupBoundsUtil;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import io.github.trimax.venta.studio.StudioSession;
 import io.github.trimax.venta.studio.model.event.OutlineSelectedEvent;
@@ -165,6 +167,7 @@ public final class SelectionService {
             case ObjectInstanceImplementation object -> new OrientedBox(object.getBox(), object.getTransform().getMatrix());
             case TerrainSurfaceInstanceImplementation terrain -> new OrientedBox(GroundUtil.box(terrain), terrain.getTransform().getMatrix());
             case WaterSurfaceInstanceImplementation water -> new OrientedBox(GroundUtil.box(water), water.getTransform().getMatrix());
+            case GroupInstance group -> new OrientedBox(GroupBoundsUtil.of(group), new Matrix4f());
             case null, default -> null;
         };
     }

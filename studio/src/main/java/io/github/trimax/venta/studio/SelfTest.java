@@ -141,6 +141,17 @@ final class SelfTest extends AnimationTimer {
         if (System.getProperty("studio.lighthandle") != null)
             lightHandle();
 
+        if (System.getProperty("studio.groupsetup") != null && frame == 40) {
+            // The chest goes in a group that is turned and scaled, then the chest is chosen again
+            final var edits = VentaApplication.getComponent(SceneEditService.class);
+            edits.groupSelection(OutlineKind.Object, 0);
+            edits.edit(OutlineKind.Group, 0, "Turn", "angles", entry -> {
+                EntryUtil.setVector(entry, EntryUtil.ANGLES, new org.joml.Vector3f(0.f, 0.9f, 0.f));
+                EntryUtil.setVector(entry, EntryUtil.SCALE, new org.joml.Vector3f(2.f));
+            });
+            select("Chest");
+        }
+
         if (System.getProperty("studio.gizmo") != null)
             gizmo();
 
@@ -259,9 +270,10 @@ final class SelfTest extends AnimationTimer {
 
         final var width = viewport.getWidth();
         final var height = viewport.getHeight();
+        final var chest = (io.github.trimax.venta.engine.model.instance.GroupMember) VentaApplication.getComponent(SceneApplier.class).instanceOf(item.kind(), item.index());
 
         if (frame == 50) {
-            System.out.printf("SELFTEST gizmo: mode=%s, origin=%s, x=%.2f%n", overlay.getGizmoMode(), overlay.getGizmoOrigin(), position(edits, item).x);
+            System.out.printf("SELFTEST gizmo: mode=%s, origin=%s, x=%.2f, world %s%n", overlay.getGizmoMode(), overlay.getGizmoOrigin(), position(edits, item).x, chest.getWorldPosition());
 
             for (int row = 1; row < 100 && gizmoFrom == null; row++)
                 for (int column = 1; column < 100 && gizmoFrom == null; column++) {
@@ -282,12 +294,12 @@ final class SelfTest extends AnimationTimer {
 
         if (gizmoFrom != null && frame == 54) {
             Event.fireEvent(viewport, primary(MouseEvent.MOUSE_RELEASED, gizmoFrom[0] + 45, gizmoFrom[1]));
-            System.out.printf("SELFTEST gizmo: dragged x=%.2f, dirty=%s%n", position(edits, item).x, edits.isDirty());
+            System.out.printf("SELFTEST gizmo: dragged x=%.2f, world %s, dirty=%s%n", position(edits, item).x, chest.getWorldPosition(), edits.isDirty());
         }
 
         if (gizmoFrom != null && frame == 60) {
             edits.undo();
-            System.out.printf("SELFTEST gizmo: undone x=%.2f, dirty=%s (one step)%n", position(edits, item).x, edits.isDirty());
+            System.out.printf("SELFTEST gizmo: undone x=%.2f, world %s, dirty=%s (one step)%n", position(edits, item).x, chest.getWorldPosition(), edits.isDirty());
         }
     }
 

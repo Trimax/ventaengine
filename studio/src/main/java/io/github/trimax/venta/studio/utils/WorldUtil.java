@@ -62,6 +62,40 @@ public final class WorldUtil {
         return decompose(parentWorld == null ? world : new Matrix4f(parentWorld).invertAffine().mul(world));
     }
 
+    /** The turn of a matrix without its size: the axes of the thing that has it, as unit vectors (an axis that has no length is an axis of the world) */
+    public Matrix3f rotationOf(@NonNull final Matrix4fc matrix) {
+        final var rotation = new Matrix3f();
+        for (int column = 0; column < 3; column++) {
+            final var axis = matrix.getColumn(column, new Vector3f());
+            rotation.setColumn(column, axis.length() < 1e-6f ? new Vector3f().setComponent(column, 1.f) : axis.normalize());
+        }
+
+        return rotation;
+    }
+
+    /**
+     * A move in the world as it is in a group: the move of the place of a thing in the group that is the move in the world.
+     *
+     * @param parentWorld the matrix of the group in the world, null for the scene itself
+     */
+    public Vector3f moveInGroup(@NonNull final Vector3fc world, final Matrix4fc parentWorld) {
+        return parentWorld == null ? new Vector3f(world) : new Matrix3f(parentWorld).invert().transform(new Vector3f(world));
+    }
+
+    /**
+     * A turn of the world as it is seen from a group: the turn about the same axis by the same angle, written in the axes of the group.
+     * A thing in the group that is turned by it in the group is turned by the turn of the world in the world.
+     *
+     * @param parentWorld the matrix of the group in the world, null for the scene itself
+     */
+    public Matrix3f turnInGroup(@NonNull final Matrix3f world, final Matrix4fc parentWorld) {
+        if (parentWorld == null)
+            return new Matrix3f(world);
+
+        final var parent = rotationOf(parentWorld);
+        return new Matrix3f(parent).transpose().mul(world).mul(parent);
+    }
+
     /** The direction in a group that points where a direction in the world does (the direction a light shines along) */
     public Vector3f directionInGroup(@NonNull final Vector3fc world, final Matrix4fc parentWorld) {
         if (parentWorld == null)

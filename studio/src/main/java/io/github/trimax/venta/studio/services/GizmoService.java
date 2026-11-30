@@ -1,6 +1,7 @@
 package io.github.trimax.venta.studio.services;
 
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.google.common.eventbus.Subscribe;
@@ -14,6 +15,7 @@ import io.github.trimax.venta.engine.model.common.gizmo.GizmoHandle;
 import io.github.trimax.venta.engine.model.common.gizmo.GizmoMode;
 import io.github.trimax.venta.engine.model.common.gizmo.GizmoSpace;
 import io.github.trimax.venta.engine.model.common.gizmo.LightHandleDrag;
+import io.github.trimax.venta.engine.model.instance.GroupMember;
 import io.github.trimax.venta.engine.model.instance.LightInstance;
 import io.github.trimax.venta.engine.utils.LightShapeUtil;
 import io.github.trimax.venta.engine.utils.GizmoUtil;
@@ -24,6 +26,7 @@ import io.github.trimax.venta.studio.model.event.SceneChangedEvent;
 import io.github.trimax.venta.studio.model.event.SceneOpenedEvent;
 import io.github.trimax.venta.studio.model.outline.OutlineKind;
 import io.github.trimax.venta.studio.utils.EntryUtil;
+import io.github.trimax.venta.studio.utils.WorldUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NonNull;
@@ -60,6 +63,9 @@ public final class GizmoService {
     private Vector3f startAngles;
     private Vector3f startScale;
     private Vector3f startDirection;
+
+    /** The group the dragged thing is in, as it is in the world (null for the scene itself): what a drag in the world is in its terms */
+    private Matrix4f parentWorld;
 
     /** The handle of the range or of the cone of the chosen light that is taken, with what it changes: the file of the light and the field of it */
     private LightHandleDrag lightDrag;
@@ -138,6 +144,7 @@ public final class GizmoService {
         startAngles = EntryUtil.getVector(entry, EntryUtil.ANGLES, new Vector3f());
         startScale = EntryUtil.getVector(entry, EntryUtil.SCALE, new Vector3f(1.f));
         startDirection = EntryUtil.getVector(entry, EntryUtil.DIRECTION, new Vector3f(0.f, -1.f, 0.f));
+        parentWorld = parentWorldOf(entry);
 
         dragMode = mode;
         dragKey = "gizmo-" + ++dragCounter;
@@ -166,15 +173,17 @@ public final class GizmoService {
 
         edits.edit(kind, index, label, dragKey, entry -> {
             switch (dragMode) {
-                case Translate -> EntryUtil.setVector(entry, EntryUtil.POSITION, new Vector3f(startPosition).add(result.translation()));
+                case Translate -> EntryUtil.setVector(entry, EntryUtil.POSITION, new Vector3f(startPosition).add(WorldUtil.moveInGroup(result.translation(), parentWorld)));
                 case Rotate -> {
+                    // The turn is a turn of the world; what is in a group is turned by the same turn seen from the group
+                    final var turn = WorldUtil.turnInGroup(result.rotation(), parentWorld);
                     if (kind == OutlineKind.Light) {
                         // A spot light has a direction and no angles: the direction is turned
-                        EntryUtil.setVector(entry, EntryUtil.DIRECTION, result.rotation().transform(new Vector3f(startDirection)).normalize());
+                        EntryUtil.setVector(entry, EntryUtil.DIRECTION, turn.transform(new Vector3f(startDirection)).normalize());
                         return;
                     }
 
-                    final var turned = new Matrix3f(result.rotation()).mul(new Matrix3f().rotationXYZ(startAngles.x, startAngles.y, startAngles.z));
+                    final var turned = new Matrix3f(turn).mul(new Matrix3f().rotationXYZ(startAngles.x, startAngles.y, startAngles.z));
                     EntryUtil.setVector(entry, EntryUtil.ANGLES, turned.getEulerAnglesXYZ(new Vector3f()));
                 }
                 case Scale -> EntryUtil.setVector(entry, EntryUtil.SCALE, new Vector3f(startScale).mul(result.scale()));
@@ -182,6 +191,12 @@ public final class GizmoService {
                 }
             }
         });
+    }
+
+    /** The matrix in the world of the group that the thing of an entry is in, null when it is in the scene itself */
+    private Matrix4f parentWorldOf(final JsonObject entry) {
+        final var group = edits.getDocument().indexOfGroup(EntryUtil.getParent(entry));
+        return group < 0 ? null : applier.worldMatrixOf(OutlineKind.Group, group);
     }
 
     /** The mouse is up: the drag is done and is one step of the history */
@@ -225,14 +240,14 @@ public final class GizmoService {
             return false;
 
         final var value = switch (handle.kind()) {
-            case Range -> handle.point().distance(light.getPosition());
+            case Range -> handle.point().distance(light.getWorldPosition());
             case Outer -> light.getCone().getOuterAngle();
             case Inner -> light.getCone().getInnerAngle();
         };
 
         lightPath = "lights/" + entry.get("light").getAsString();
         lightTaken = handle;
-        lightDrag = LightHandleDrag.begin(handle, light.getPosition(), value, engine.rayThrough(x, y));
+        lightDrag = LightHandleDrag.begin(handle, light.getWorldPosition(), value, engine.rayThrough(x, y));
         dragKey = "light-handle-" + ++dragCounter;
         session.getOverlay().setLightHandle(handle.index());
         edits.beginDrag();
@@ -283,20 +298,20 @@ public final class GizmoService {
             return;
         }
 
+        // The handles are where the thing is in the world: a thing in a group is not at the place its file gives
         overlay.setGizmoMode(mode);
-        overlay.getGizmoOrigin().set(EntryUtil.getVector(entry, EntryUtil.POSITION, new Vector3f()));
+        overlay.getGizmoOrigin().set(applier.instanceOf(kind, index) instanceof GroupMember member ? member.getWorldPosition() : EntryUtil.getVector(entry, EntryUtil.POSITION, new Vector3f()));
 
         if (drag != null)
             return;
 
-        // The scale goes along the axes of the thing whatever the space is
+        // The scale goes along the axes of the thing whatever the space is, and the axes of a thing are turned by the groups it is in
         final var local = space == GizmoSpace.Local || mode == GizmoMode.Scale;
-        if (local && hasAngles(kind)) {
-            final var angles = EntryUtil.getVector(entry, EntryUtil.ANGLES, new Vector3f());
-            overlay.getGizmoAxes().rotationXYZ(angles.x, angles.y, angles.z);
-        } else {
+        final var world = local && hasAngles(kind) ? applier.worldMatrixOf(kind, index) : null;
+        if (world != null)
+            overlay.getGizmoAxes().set(WorldUtil.rotationOf(world));
+        else
             overlay.getGizmoAxes().identity();
-        }
     }
 
     /** The chosen thing in the file, null when nothing is chosen or the thing is gone */
@@ -309,7 +324,7 @@ public final class GizmoService {
     }
 
     private static boolean hasAngles(final OutlineKind kind) {
-        return kind == OutlineKind.Object || kind == OutlineKind.Terrain || kind == OutlineKind.Water;
+        return kind == OutlineKind.Object || kind == OutlineKind.Terrain || kind == OutlineKind.Water || kind == OutlineKind.Group;
     }
 
     /**
