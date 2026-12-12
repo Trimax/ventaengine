@@ -73,4 +73,9 @@ public final class TestObjects {
 
         return light;
     }
+
+    /** A group that is in the world and in no group */
+    public static GroupInstanceImplementation group(final String name) {
+        return new GroupInstanceImplementation(name);
+    }
 }

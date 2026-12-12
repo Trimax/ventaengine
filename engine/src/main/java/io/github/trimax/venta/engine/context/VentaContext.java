@@ -62,6 +62,10 @@ public final class VentaContext {
         return managerFactory.get(SoundSourceManagerImplementation.class);
     }
 
+    public GroupManager getGroupManager() {
+        return managerFactory.get(GroupManagerImplementation.class);
+    }
+
     public BillboardManager getBillboardManager() {
         return managerFactory.get(BillboardManagerImplementation.class);
     }

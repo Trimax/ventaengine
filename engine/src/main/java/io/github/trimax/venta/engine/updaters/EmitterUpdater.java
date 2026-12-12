@@ -39,7 +39,8 @@ public final class EmitterUpdater implements AbstractUpdater<EmitterInstanceImpl
                 emitter.getParticleVelocity().y + (float)(Math.random() * 2 - 1) * emitter.getParticleVelocityDeviation().y,
                 emitter.getParticleVelocity().z + (float)(Math.random() * 2 - 1) * emitter.getParticleVelocityDeviation().z);
 
-        final var particle = new Particle(new Vector3f(emitter.getPosition()), velocity, new Vector3f(0));
+        // The particles fly in the world: from where the emitter is in it, along the way its groups turn the velocity
+        final var particle = new Particle(emitter.getWorldPosition(), emitter.toWorldDirection(velocity), new Vector3f(0));
         particle.setMinimalSize(emitter.getParticleSize().min());
         particle.setMaximalSize(emitter.getParticleSize().max());
 

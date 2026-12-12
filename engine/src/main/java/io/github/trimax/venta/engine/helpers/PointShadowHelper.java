@@ -58,7 +58,7 @@ public final class PointShadowHelper {
             if (!light.isEnabled() || !light.isCastShadows() || light.getIntensity() <= 0.f)
                 continue;
 
-            found = insert(light, light.getPosition().distanceSquared(camera), found, capacity);
+            found = insert(light, light.getWorldPosition().distanceSquared(camera), found, capacity);
         }
 
         for (int i = 0; i < found; i++) {
@@ -67,7 +67,7 @@ public final class PointShadowHelper {
 
             final var range = getRange(light);
             if (light.getCone() == null)
-                fill(frame, frame.add(light, range), light.getPosition(), range);
+                fill(frame, frame.add(light, range), light.getWorldPosition(), range);
             else
                 fillCone(frame, frame.add(light, range, 1), light, range);
         }
@@ -104,8 +104,8 @@ public final class PointShadowHelper {
         final var half = (float) Math.atan(Math.tan(Math.toRadians(light.getCone().getOuterAngle())) * FACE_TANGENT);
         projection.setPerspective(2.f * half, 1.f, DefinitionsCommon.POINT_SHADOW_NEAR, range);
 
-        final var position = light.getPosition();
-        final var direction = light.getDirection();
+        final var position = light.getWorldPosition();
+        final var direction = light.getWorldDirection();
 
         // The up direction must not be along the direction, or the light could not be looked along it
         final var vertical = Math.abs(direction.y()) > 0.99f;

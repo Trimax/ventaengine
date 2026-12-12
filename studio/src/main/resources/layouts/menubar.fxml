@@ -47,6 +47,10 @@
         <MenuItem text="Create Sound Source…" userData="Sound" onAction="#onCreate"/>
         <MenuItem text="Create Terrain…" userData="Terrain" onAction="#onCreate"/>
         <MenuItem text="Create Water…" userData="Water" onAction="#onCreate"/>
+        <SeparatorMenuItem/>
+        <MenuItem text="Create Group" onAction="#onCreateGroup"/>
+        <MenuItem fx:id="menuGroup" text="Group Selection" accelerator="Shortcut+G" disable="true" onAction="#onGroup"/>
+        <MenuItem fx:id="menuUngroup" text="Ungroup" accelerator="Shortcut+Shift+G" disable="true" onAction="#onUngroup"/>
     </Menu>
     <Menu text="View">
         <CheckMenuItem fx:id="viewHierarchy" text="Hierarchy" selected="true" onAction="#onPanels"/>

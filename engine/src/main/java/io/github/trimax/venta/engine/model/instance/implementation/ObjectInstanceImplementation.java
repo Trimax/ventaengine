@@ -2,6 +2,7 @@ package io.github.trimax.venta.engine.model.instance.implementation;
 
 import java.util.List;
 
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import io.github.trimax.venta.container.tree.Node;
@@ -296,5 +297,15 @@ public final class ObjectInstanceImplementation extends AbstractInstanceImplemen
             this.solid = null;
             this.levelCutout = new Boolean[getLodCount()];
         }
+    }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        return transform.getMatrix().getTranslation(new Vector3f());
+    }
+
+    @Override
+    protected void relink() {
+        transform.setParent(groupTransform());
     }
 }

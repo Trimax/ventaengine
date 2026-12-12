@@ -30,6 +30,9 @@ public interface SceneInstance extends AbstractInstance {
 
     Collection<? extends LightInstance> getLights();
 
+    /** The groups of the scene; what is in a group (or in no group) is in the collections of its kind */
+    Collection<? extends GroupInstance> getGroups();
+
     DirectionalLight getDirectionalLight();
 
     Vector3fc getAmbientLight();
@@ -86,6 +89,8 @@ public interface SceneInstance extends AbstractInstance {
     void setToneMapping(@NonNull final ToneMapping toneMapping);
 
     void add(@NonNull final LightInstance light);
+
+    void add(@NonNull final GroupInstance group);
 
     void add(@NonNull final ObjectInstance object);
 

@@ -1,7 +1,12 @@
 package io.github.trimax.venta.engine.model.instance.implementation;
 
 import io.github.trimax.venta.engine.enums.DrawMode;
+import org.joml.Matrix4f;
+
+import io.github.trimax.venta.engine.model.common.math.Transform;
 import io.github.trimax.venta.engine.model.instance.AbstractInstance;
+import io.github.trimax.venta.engine.model.instance.GroupInstance;
+import io.github.trimax.venta.engine.model.instance.GroupMember;
 import io.github.trimax.venta.engine.utils.IdentifierUtil;
 import lombok.AccessLevel;
 import lombok.NonNull;
@@ -22,8 +27,63 @@ public abstract class AbstractInstanceImplementation implements AbstractInstance
     /** The scene the instance has been added to, or null; an instance belongs to one scene at most */
     private SceneInstanceImplementation parent;
 
+    /**
+     * The group the instance is in, or null for the scene itself; only the instances that are a {@link GroupMember} expose it.
+     */
+    private GroupInstanceImplementation group;
+
     protected AbstractInstanceImplementation(final String name) {
         this(null, name);
+    }
+
+    public final GroupInstanceImplementation getGroup() {
+        return group;
+    }
+
+    /**
+     * Puts the instance in a group, or in the scene itself (null).
+     *
+     * @throws IllegalArgumentException when the group is not a group of the engine, or the instance is the group or is above it
+     */
+    public final void setGroup(final GroupInstance group) {
+        if (group != null && !(group instanceof GroupInstanceImplementation))
+            throw new IllegalArgumentException(group + " is not a group of the engine");
+
+        final var next = (GroupInstanceImplementation) group;
+        if (next == this.group)
+            return;
+
+        final var previous = this.group;
+        this.group = next;
+
+        try {
+            relink();
+        } catch (final RuntimeException exception) {
+            // The change is refused (a group can't be in itself): everything is as it was
+            this.group = previous;
+            relink();
+            throw exception;
+        }
+
+        if (previous != null)
+            previous.removeChild(this);
+
+        if (next != null)
+            next.addChild(this);
+    }
+
+    /** Makes what the instance places by (its transform) follow the group it is in now; called when the group changes */
+    protected void relink() {
+    }
+
+    /** The transform of the group the instance is in, null for none: what an instance with a transform makes its parent */
+    protected final Transform groupTransform() {
+        return group == null ? null : group.getTransform();
+    }
+
+    /** The matrix of the group the instance is in in the world, null for none */
+    protected final Matrix4f groupMatrix() {
+        return group == null ? null : group.getTransform().getMatrix();
     }
 
     public final SceneInstanceImplementation getParent() {

@@ -180,4 +180,14 @@ public final class TerrainSurfaceInstanceImplementation extends AbstractInstance
             this.heightmap = entity;
         }
     }
+
+    @Override
+    public Vector3f getWorldPosition() {
+        return transform.getMatrix().getTranslation(new Vector3f());
+    }
+
+    @Override
+    protected void relink() {
+        transform.setParent(groupTransform());
+    }
 }

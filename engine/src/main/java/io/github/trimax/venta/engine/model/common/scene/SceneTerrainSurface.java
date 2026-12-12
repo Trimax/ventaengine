@@ -26,7 +26,10 @@ public final class SceneTerrainSurface {
 
     Vector3f scale;
 
+    /** The name of the group the thing is in, null for none */
+    String parent;
+
     public SceneTerrainSurface(@NonNull final SceneTerrainSurfaceDTO dto, @NonNull final TerrainSurfacePrefab prefab) {
-        this(dto.name(), prefab, dto.position(), dto.angles(), dto.scale());
+        this(dto.name(), prefab, dto.position(), dto.angles(), dto.scale(), dto.parent());
     }
 }

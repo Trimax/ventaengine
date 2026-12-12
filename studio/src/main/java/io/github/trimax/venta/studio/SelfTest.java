@@ -120,6 +120,12 @@ final class SelfTest extends AnimationTimer {
         if (System.getProperty("studio.recreate") != null)
             recreate();
 
+        if (System.getProperty("studio.world") != null && frame == 50)
+            world();
+
+        if (System.getProperty("studio.groups") != null)
+            groups();
+
         if (System.getProperty("studio.disk") != null)
             disk();
 
@@ -134,6 +140,17 @@ final class SelfTest extends AnimationTimer {
 
         if (System.getProperty("studio.lighthandle") != null)
             lightHandle();
+
+        if (System.getProperty("studio.groupsetup") != null && frame == 40) {
+            // The chest goes in a group that is turned and scaled, then the chest is chosen again
+            final var edits = VentaApplication.getComponent(SceneEditService.class);
+            edits.groupSelection(OutlineKind.Object, 0);
+            edits.edit(OutlineKind.Group, 0, "Turn", "angles", entry -> {
+                EntryUtil.setVector(entry, EntryUtil.ANGLES, new org.joml.Vector3f(0.f, 0.9f, 0.f));
+                EntryUtil.setVector(entry, EntryUtil.SCALE, new org.joml.Vector3f(2.f));
+            });
+            select("Chest");
+        }
 
         if (System.getProperty("studio.gizmo") != null)
             gizmo();
@@ -253,9 +270,10 @@ final class SelfTest extends AnimationTimer {
 
         final var width = viewport.getWidth();
         final var height = viewport.getHeight();
+        final var chest = (io.github.trimax.venta.engine.model.instance.GroupMember) VentaApplication.getComponent(SceneApplier.class).instanceOf(item.kind(), item.index());
 
         if (frame == 50) {
-            System.out.printf("SELFTEST gizmo: mode=%s, origin=%s, x=%.2f%n", overlay.getGizmoMode(), overlay.getGizmoOrigin(), position(edits, item).x);
+            System.out.printf("SELFTEST gizmo: mode=%s, origin=%s, x=%.2f, world %s%n", overlay.getGizmoMode(), overlay.getGizmoOrigin(), position(edits, item).x, chest.getWorldPosition());
 
             for (int row = 1; row < 100 && gizmoFrom == null; row++)
                 for (int column = 1; column < 100 && gizmoFrom == null; column++) {
@@ -276,12 +294,12 @@ final class SelfTest extends AnimationTimer {
 
         if (gizmoFrom != null && frame == 54) {
             Event.fireEvent(viewport, primary(MouseEvent.MOUSE_RELEASED, gizmoFrom[0] + 45, gizmoFrom[1]));
-            System.out.printf("SELFTEST gizmo: dragged x=%.2f, dirty=%s%n", position(edits, item).x, edits.isDirty());
+            System.out.printf("SELFTEST gizmo: dragged x=%.2f, world %s, dirty=%s%n", position(edits, item).x, chest.getWorldPosition(), edits.isDirty());
         }
 
         if (gizmoFrom != null && frame == 60) {
             edits.undo();
-            System.out.printf("SELFTEST gizmo: undone x=%.2f, dirty=%s (one step)%n", position(edits, item).x, edits.isDirty());
+            System.out.printf("SELFTEST gizmo: undone x=%.2f, world %s, dirty=%s (one step)%n", position(edits, item).x, chest.getWorldPosition(), edits.isDirty());
         }
     }
 
@@ -524,6 +542,81 @@ final class SelfTest extends AnimationTimer {
 
         if (frame == 60)
             System.out.printf("SELFTEST disk: the scene was read again: sound is `%s`, dirty=%s%n", io.github.trimax.venta.studio.utils.EntryUtil.getName(edits.getDocument().getEntry(OutlineKind.Sound, 0)), edits.isDirty());
+    }
+
+    /** Prints the groups of the scene and where the things are in the world: the groups put what is in them somewhere else than its own place */
+    private void world() {
+        final var scene = VentaApplication.getComponent(io.github.trimax.venta.engine.context.VentaContext.class).getSceneManager().getCurrent();
+
+        scene.getGroups().forEach(group -> System.out.printf("SELFTEST world: group %s in %s at %s, children %s%n", group.getName(),
+                group.getGroup() == null ? "the scene" : group.getGroup().getName(), group.getWorldPosition(), group.getChildren().stream().map(child -> child.getName()).toList()));
+        scene.getObjects().forEach(object -> System.out.printf("SELFTEST world: object %s: local %s, world %s%n", object.getName(), object.getPosition(), object.getWorldPosition()));
+        scene.getLights().forEach(light -> System.out.printf("SELFTEST world: light %s: local %s, world %s%n", light.getName(), light.getPosition(), light.getWorldPosition()));
+        scene.getSoundSources().forEach(sound -> System.out.printf("SELFTEST world: sound %s: local %s, world %s%n", sound.getName(), sound.getPosition(), sound.getWorldPosition()));
+    }
+
+    /** Makes groups, moves things in and out of them, renames, ungroups, deletes and undoes it all: where the things are in the world at every step */
+    private void groups() {
+        final var edits = VentaApplication.getComponent(SceneEditService.class);
+        final var applier = VentaApplication.getComponent(SceneApplier.class);
+        final var scene = VentaApplication.getComponent(io.github.trimax.venta.engine.context.VentaContext.class).getSceneManager().getCurrent();
+        final var document = edits.getDocument();
+
+        final java.util.function.Supplier<String> state = () -> String.format("groups=%d, chest world %s, palm world %s, dirty=%s", scene.getGroups().size(),
+                ((io.github.trimax.venta.engine.model.instance.GroupMember) applier.instanceOf(OutlineKind.Object, 0)).getWorldPosition(),
+                ((io.github.trimax.venta.engine.model.instance.GroupMember) applier.instanceOf(OutlineKind.Object, 1)).getWorldPosition(), edits.isDirty());
+
+        switch (frame) {
+            case 50 -> System.out.println("SELFTEST groups: start: " + state.get());
+            case 52 -> {
+                System.out.println("SELFTEST groups: group the chest: " + edits.groupSelection(OutlineKind.Object, 0));
+                System.out.println("SELFTEST groups: after: " + state.get() + ", chest local " + EntryUtil.getVector(document.getEntry(OutlineKind.Object, 0), EntryUtil.POSITION, new org.joml.Vector3f()));
+            }
+            case 54 -> {
+                edits.edit(OutlineKind.Group, 0, "Move", "position",
+                        entry -> EntryUtil.setVector(entry, EntryUtil.POSITION, EntryUtil.getVector(entry, EntryUtil.POSITION, new org.joml.Vector3f()).add(0.f, 0.f, -3.f)));
+                System.out.println("SELFTEST groups: the group moved by -3 in z: " + state.get());
+            }
+            case 56 -> {
+                System.out.println("SELFTEST groups: put the palm in the group: " + edits.setParent(OutlineKind.Object, 1, 0));
+                System.out.println("SELFTEST groups: after: " + state.get() + ", palm local " + EntryUtil.getVector(document.getEntry(OutlineKind.Object, 1), EntryUtil.POSITION, new org.joml.Vector3f())
+                        + ", children " + ((io.github.trimax.venta.engine.model.instance.GroupInstance) applier.instanceOf(OutlineKind.Group, 0)).getChildren().size());
+            }
+            case 58 -> {
+                System.out.println("SELFTEST groups: the group in itself: " + edits.setParent(OutlineKind.Group, 0, 0));
+                final var renamed = edits.renameGroup(0, "Camp");
+                System.out.println("SELFTEST groups: rename: " + renamed + ", group `" + EntryUtil.getName(document.getEntry(OutlineKind.Group, 0))
+                        + "`, palm in `" + EntryUtil.getParent(document.getEntry(OutlineKind.Object, 1)) + "`");
+            }
+            case 60 -> {
+                System.out.println("SELFTEST groups: ungroup: " + edits.ungroup(0));
+                System.out.println("SELFTEST groups: after: " + state.get() + ", palm in " + EntryUtil.getParent(document.getEntry(OutlineKind.Object, 1)));
+            }
+            case 62 -> {
+                for (int step = 0; step < 6; step++)
+                    edits.undo();
+                System.out.println("SELFTEST groups: all undone: " + state.get());
+            }
+            case 64 -> {
+                edits.groupSelection(OutlineKind.Object, 0);
+                edits.setParent(OutlineKind.Object, 1, 0);
+                System.out.println("SELFTEST groups: again: " + state.get() + ", objects " + scene.getObjects().size());
+            }
+            case 66 -> {
+                System.out.println("SELFTEST groups: duplicate: " + edits.duplicate(OutlineKind.Group, 0));
+                System.out.println("SELFTEST groups: after: groups=" + scene.getGroups().size() + ", objects=" + scene.getObjects().size() + ", names " + scene.getGroups().stream().map(group -> group.getName()).toList());
+            }
+            case 68 -> {
+                System.out.println("SELFTEST groups: delete the group: " + edits.delete(OutlineKind.Group, 0));
+                System.out.println("SELFTEST groups: after: groups=" + scene.getGroups().size() + ", objects=" + scene.getObjects().size());
+            }
+            case 70 -> {
+                edits.undo();
+                System.out.println("SELFTEST groups: delete undone: groups=" + scene.getGroups().size() + ", objects=" + scene.getObjects().size() + ", " + state.get());
+            }
+            default -> {
+            }
+        }
     }
 
     private org.joml.Vector3f position(final SceneEditService edits, final io.github.trimax.venta.studio.model.outline.OutlineItem item) {

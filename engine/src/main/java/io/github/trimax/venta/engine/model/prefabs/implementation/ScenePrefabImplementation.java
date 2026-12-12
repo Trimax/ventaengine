@@ -8,6 +8,7 @@ import org.joml.Vector3f;
 
 import io.github.trimax.venta.engine.model.common.scene.SceneBillboard;
 import io.github.trimax.venta.engine.model.common.scene.SceneEmitter;
+import io.github.trimax.venta.engine.model.common.scene.SceneGroup;
 import io.github.trimax.venta.engine.model.common.scene.SceneLight;
 import io.github.trimax.venta.engine.model.common.scene.SceneObject;
 import io.github.trimax.venta.engine.model.common.scene.SceneSoundSource;
@@ -51,6 +52,9 @@ public class ScenePrefabImplementation extends AbstractPrefabImplementation impl
 
     @NonNull
     List<SceneWaterSurface> waterSurfaces;
+
+    @NonNull
+    List<SceneGroup> groups;
 
     CubemapEntityImplementation skybox;
 

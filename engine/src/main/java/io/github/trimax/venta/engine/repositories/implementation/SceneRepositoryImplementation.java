@@ -8,6 +8,7 @@ import io.github.trimax.venta.container.annotations.Component;
 import io.github.trimax.venta.engine.definitions.DefinitionsCommon;
 import io.github.trimax.venta.engine.model.common.scene.SceneBillboard;
 import io.github.trimax.venta.engine.model.common.scene.SceneEmitter;
+import io.github.trimax.venta.engine.model.common.scene.SceneGroup;
 import io.github.trimax.venta.engine.model.common.scene.SceneLight;
 import io.github.trimax.venta.engine.model.common.scene.SceneObject;
 import io.github.trimax.venta.engine.model.common.scene.SceneSoundSource;
@@ -74,6 +75,7 @@ public final class SceneRepositoryImplementation
                 TransformationUtil.transform(sceneDTO.soundSources(), this::createSoundSource),
                 TransformationUtil.transform(sceneDTO.terrainSurfaces(), this::createTerrainSurface),
                 TransformationUtil.transform(sceneDTO.waterSurfaces(), this::createWaterSurface),
+                TransformationUtil.transform(sceneDTO.groups(), SceneGroup::new),
                 Optional.ofNullable(sceneDTO.skybox()).map(cubemapRegistry::get).orElse(null),
                 Optional.ofNullable(sceneDTO.directionalLight()).map(DirectionalLight::new).orElse(null),
                 Optional.ofNullable(sceneDTO.ambientLight()).map(ColorDTO::toVector3f).orElse(new Vector3f(DefinitionsCommon.VECTOR3F_ONE)),

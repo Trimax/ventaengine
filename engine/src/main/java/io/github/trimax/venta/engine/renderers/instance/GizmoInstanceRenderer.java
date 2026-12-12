@@ -12,6 +12,7 @@ import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
 import org.lwjgl.system.MemoryUtil;
 
@@ -72,6 +73,17 @@ public final class GizmoInstanceRenderer extends AbstractInstanceRenderer<GizmoI
 
             modelMatrix.normal(normalMatrix);
             normalMatrix.get(normalMatrixBuffer);
+            return this;
+        }
+
+        /** The gizmo is drawn where a thing is in the world, the groups it is in included */
+        public GizmoRenderContext withModelMatrix(@NonNull final Matrix4fc matrix) {
+            modelMatrix.set(matrix);
+
+            modelMatrix.get(modelMatrixBuffer);
+            modelMatrix.normal(normalMatrix);
+            normalMatrix.get(normalMatrixBuffer);
+
             return this;
         }
 

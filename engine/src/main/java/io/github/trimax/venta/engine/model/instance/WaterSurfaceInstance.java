@@ -9,7 +9,7 @@ import io.github.trimax.venta.engine.model.entity.GridMeshEntity;
 import io.github.trimax.venta.engine.model.entity.ProgramEntity;
 import lombok.NonNull;
 
-public interface WaterSurfaceInstance extends AbstractInstance {
+public interface WaterSurfaceInstance extends GroupMember {
     Vector3fc getPosition();
 
     Vector3fc getRotation();

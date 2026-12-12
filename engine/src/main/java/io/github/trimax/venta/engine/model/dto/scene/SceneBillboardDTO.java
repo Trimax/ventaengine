@@ -8,5 +8,6 @@ import lombok.NonNull;
 public record SceneBillboardDTO(@NonNull String name,
                                 @NonNull String billboard,
                                 @NonNull Vector3f position,
-                                @NonNull Vector2f size) {
+                                @NonNull Vector2f size,
+                                String parent) {
 }
